@@ -14,34 +14,29 @@
 
   <style>
     :root {
-      --navy-bg: #081224;
-      --navy-surface: #0e1c36;
-      --navy-elevated: #142747;
-      --navy-input: #0a162b;
-      --navy-border: #1e355c;
-      --navy-border-strong: #2c4a7c;
-
-      --red: #d92638;
-      --red-hover: #b81d2d;
-      --red-bright: #ff4d5e;
-      --red-soft: rgba(217, 38, 56, 0.14);
-
-      --text: #eef3fb;
-      --text-dim: #c3d1e6;
-      --muted: #8298ba;
-
-      --safe: #2ec486;
-      --safe-bg: rgba(46, 196, 134, 0.12);
-      --caution: #f0a830;
-      --caution-bg: rgba(240, 168, 48, 0.12);
+      --navy: #0e1e38;
+      --navy-mid: #1a335c;
+      --navy-soft: #eef2f7;
+      --red: #c1121f;
+      --red-dark: #9b0e18;
+      --red-tint: #fdf2f2;
+      --paper: #f6f5f1;
+      --surface: #ffffff;
+      --ink: #121c2d;
+      --muted: #52627a;
+      --line: #d4dbe6;
+      --safe: #186a48;
+      --safe-bg: #eef7f2;
+      --caution: #9a5b08;
+      --caution-bg: #fef7ec;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: var(--navy-bg);
-      color: var(--text);
+      background: var(--paper);
+      color: var(--ink);
       line-height: 1.55;
       min-height: 100vh;
     }
@@ -50,10 +45,11 @@
       font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
-    /* Header */
+    /* Top Navy Masthead */
     .masthead {
-      background: #060e1c;
-      border-bottom: 1px solid var(--navy-border);
+      background: var(--navy);
+      color: #ffffff;
+      border-bottom: 4px solid var(--red);
     }
 
     .masthead-inner {
@@ -62,7 +58,7 @@
       padding: 20px 24px;
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
+      align-items: baseline;
       justify-content: space-between;
       gap: 14px;
     }
@@ -70,54 +66,52 @@
     .wordmark {
       display: flex;
       align-items: baseline;
-      gap: 14px;
+      gap: 12px;
       flex-wrap: wrap;
     }
 
     .wordmark h1 {
-      font-size: 21px;
+      font-size: 22px;
       font-weight: 700;
       letter-spacing: -0.02em;
-      color: var(--text);
     }
 
     .wordmark h1 span {
-      color: var(--red-bright);
+      color: #ff4d5a;
     }
 
     .wordmark p {
       font-size: 13px;
-      color: var(--muted);
+      color: #b7c4d8;
     }
 
     .model-status {
       font-family: "IBM Plex Mono", monospace;
       font-size: 12px;
-      color: var(--text-dim);
+      color: #d6e0ee;
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 6px 11px;
-      background: var(--navy-surface);
-      border: 1px solid var(--navy-border);
-      border-radius: 6px;
+      padding: 5px 10px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
     }
 
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--caution);
+    .status-square {
+      width: 8px;
+      height: 8px;
+      background: #f4b942;
       display: inline-block;
     }
 
-    .status-dot.ready { background: var(--safe); }
-    .status-dot.error { background: var(--red-bright); }
+    .status-square.ready { background: #34d399; }
+    .status-square.error { background: #ff4d5a; }
 
-    /* Navigation */
+    /* Sub-nav bar */
     .nav-bar {
-      background: var(--navy-surface);
-      border-bottom: 1px solid var(--navy-border);
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
     }
 
     .nav-inner {
@@ -125,31 +119,29 @@
       margin: 0 auto;
       padding: 0 24px;
       display: flex;
-      gap: 26px;
+      gap: 24px;
       overflow-x: auto;
     }
 
     .tab-btn {
       background: none;
       border: none;
-      border-bottom: 2px solid transparent;
+      border-bottom: 3px solid transparent;
       padding: 13px 2px 11px;
       font-family: inherit;
       font-size: 14px;
-      font-weight: 500;
+      font-weight: 600;
       color: var(--muted);
       cursor: pointer;
       white-space: nowrap;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      transition: color 0.15s ease;
+      gap: 7px;
     }
 
-    .tab-btn:hover { color: var(--text); }
+    .tab-btn:hover { color: var(--navy); }
     .tab-btn.active {
-      color: var(--text);
-      font-weight: 600;
+      color: var(--navy);
       border-bottom-color: var(--red);
     }
 
@@ -157,20 +149,18 @@
       font-family: "IBM Plex Mono", monospace;
       font-size: 10px;
       text-transform: uppercase;
-      padding: 1px 6px;
-      border-radius: 4px;
-      background: var(--navy-elevated);
-      color: var(--muted);
-      border: 1px solid var(--navy-border);
+      padding: 1px 5px;
+      border-radius: 3px;
+      background: var(--navy-soft);
+      color: var(--navy-mid);
     }
 
     .tab-btn.active .mini-label.live {
       background: var(--red);
-      border-color: var(--red);
       color: #ffffff;
     }
 
-    /* Main Layout */
+    /* Main Content */
     .container {
       max-width: 1080px;
       margin: 0 auto;
@@ -183,7 +173,7 @@
     .workspace {
       display: grid;
       grid-template-columns: 1fr 1.15fr;
-      gap: 22px;
+      gap: 24px;
       align-items: start;
     }
 
@@ -192,33 +182,24 @@
     }
 
     .panel {
-      background: var(--navy-surface);
-      border: 1px solid var(--navy-border);
-      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 4px;
       padding: 22px;
     }
 
     .panel-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding-bottom: 11px;
+      letter-spacing: 0.04em;
+      padding-bottom: 10px;
       margin-bottom: 14px;
-      border-bottom: 1px solid var(--navy-border);
+      border-bottom: 2px solid var(--navy);
       display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .panel-title::before {
-      content: "";
-      width: 3px;
-      height: 14px;
-      background: var(--red);
-      border-radius: 2px;
-      display: inline-block;
+      justify-content: space-between;
+      align-items: baseline;
     }
 
     .panel-note {
@@ -227,15 +208,7 @@
       margin-bottom: 14px;
     }
 
-    .panel-note code {
-      color: var(--text-dim);
-      background: var(--navy-input);
-      padding: 1px 5px;
-      border-radius: 4px;
-      font-size: 12px;
-    }
-
-    /* Example Presets */
+    /* Example links */
     .examples-row {
       display: flex;
       flex-wrap: wrap;
@@ -247,42 +220,42 @@
     }
 
     .example-btn {
-      background: var(--navy-elevated);
-      color: var(--text-dim);
-      border: 1px solid var(--navy-border-strong);
-      border-radius: 5px;
-      padding: 5px 10px;
+      background: var(--navy-soft);
+      color: var(--navy);
+      border: 1px solid #c3cedf;
+      border-radius: 3px;
+      padding: 4px 10px;
       font-family: inherit;
       font-size: 12px;
       font-weight: 500;
       cursor: pointer;
-      transition: border-color 0.15s, color 0.15s, background 0.15s;
     }
 
     .example-btn:hover {
-      border-color: var(--red);
+      background: var(--navy);
       color: #ffffff;
-      background: var(--red-soft);
+      border-color: var(--navy);
     }
 
     textarea {
       width: 100%;
-      min-height: 235px;
-      background: var(--navy-input);
-      color: var(--text);
-      border: 1px solid var(--navy-border);
-      border-radius: 6px;
-      padding: 13px 14px;
+      min-height: 230px;
+      background: #fbfbfc;
+      color: var(--ink);
+      border: 1px solid #bfc9d8;
+      border-radius: 3px;
+      padding: 12px 14px;
       font-family: "IBM Plex Mono", monospace;
       font-size: 12.5px;
-      line-height: 1.65;
+      line-height: 1.6;
       resize: vertical;
       outline: none;
-      transition: border-color 0.15s;
     }
 
-    textarea::placeholder { color: #546b8f; }
-    textarea:focus { border-color: var(--red); }
+    textarea:focus {
+      border-color: var(--navy);
+      background: #ffffff;
+    }
 
     .form-footer {
       margin-top: 14px;
@@ -301,26 +274,25 @@
     .btn-run {
       background: var(--red);
       color: #ffffff;
-      border: 1px solid var(--red);
-      border-radius: 6px;
+      border: 1px solid var(--red-dark);
+      border-radius: 3px;
       padding: 10px 20px;
       font-family: inherit;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s;
     }
 
-    .btn-run:hover:not(:disabled) { background: var(--red-hover); }
-    .btn-run:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-run:hover:not(:disabled) { background: var(--red-dark); }
+    .btn-run:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* Verdict Box */
+    /* Verdict Banner */
     .verdict {
-      border: 1px solid var(--navy-border);
-      border-left: 4px solid var(--navy-border-strong);
-      background: var(--navy-input);
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--navy);
+      background: var(--navy-soft);
       padding: 14px 16px;
-      border-radius: 6px;
+      border-radius: 3px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -339,23 +311,23 @@
     }
 
     .verdict.danger {
-      border-left-color: var(--red-bright);
-      background: var(--red-soft);
+      border-left-color: var(--red);
+      background: var(--red-tint);
     }
 
     .verdict-title {
       font-size: 15px;
-      font-weight: 600;
-      color: var(--text);
+      font-weight: 700;
+      color: var(--navy);
     }
 
-    .verdict.danger .verdict-title { color: #ff7b87; }
+    .verdict.danger .verdict-title { color: var(--red-dark); }
     .verdict.safe .verdict-title { color: var(--safe); }
     .verdict.caution .verdict-title { color: var(--caution); }
 
     .verdict-desc {
       font-size: 12.5px;
-      color: var(--text-dim);
+      color: var(--muted);
       margin-top: 2px;
     }
 
@@ -363,23 +335,23 @@
       font-family: "IBM Plex Mono", monospace;
       font-size: 26px;
       font-weight: 600;
-      color: var(--text);
+      color: var(--navy);
       white-space: nowrap;
     }
 
-    /* Stat Strip */
+    /* Flat Stat Strip */
     .stat-strip {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      border: 1px solid var(--navy-border);
-      border-radius: 6px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
       margin-bottom: 16px;
-      background: var(--navy-input);
+      background: #fbfbfc;
     }
 
     .stat-cell {
-      padding: 11px 13px;
-      border-right: 1px solid var(--navy-border);
+      padding: 10px 12px;
+      border-right: 1px solid var(--line);
     }
 
     .stat-cell:last-child { border-right: none; }
@@ -387,7 +359,7 @@
     .stat-label {
       font-size: 11px;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       color: var(--muted);
     }
 
@@ -395,21 +367,21 @@
       font-family: "IBM Plex Mono", monospace;
       font-size: 17px;
       font-weight: 600;
-      color: var(--text);
-      margin-top: 3px;
+      color: var(--navy);
+      margin-top: 2px;
     }
 
     .chart-wrap {
       position: relative;
       height: 250px;
-      border: 1px solid var(--navy-border);
-      border-radius: 6px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
       padding: 12px;
-      background: var(--navy-input);
+      background: #ffffff;
     }
 
-    /* Tables */
-    .section-gap { margin-top: 22px; }
+    /* Turn Table */
+    .section-gap { margin-top: 24px; }
 
     .data-table {
       width: 100%;
@@ -418,47 +390,49 @@
     }
 
     .data-table th {
-      background: var(--navy-elevated);
-      color: var(--text-dim);
-      font-size: 11px;
+      background: var(--navy);
+      color: #ffffff;
+      font-size: 11.5px;
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       text-align: left;
       padding: 10px 12px;
-      border-bottom: 1px solid var(--navy-border-strong);
     }
 
     .data-table td {
-      padding: 11px 12px;
-      border-bottom: 1px solid var(--navy-border);
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
       vertical-align: top;
-      color: var(--text);
     }
 
-    .data-table tbody tr:hover {
-      background: rgba(255, 255, 255, 0.02);
+    .data-table tbody tr:nth-child(even) {
+      background: #f9fafc;
     }
 
     .risk-tag {
       font-family: "IBM Plex Mono", monospace;
       font-size: 12px;
       font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 4px;
+      padding: 2px 7px;
+      border-radius: 3px;
       display: inline-block;
     }
 
     .risk-safe { background: var(--safe-bg); color: var(--safe); }
     .risk-caution { background: var(--caution-bg); color: var(--caution); }
-    .risk-danger { background: var(--red-soft); color: #ff7b87; border: 1px solid rgba(255, 77, 94, 0.35); }
+    .risk-danger { background: var(--red-tint); color: var(--red-dark); border: 1px solid #f5c2c7; }
 
     /* Roadmap */
-    .roadmap { max-width: 740px; }
+    .roadmap {
+      max-width: 740px;
+    }
+
     .roadmap ul {
       margin: 12px 0 0 20px;
-      color: var(--text-dim);
+      color: var(--ink);
     }
+
     .roadmap li { margin-bottom: 8px; }
 
     /* Footer */
@@ -466,7 +440,7 @@
       max-width: 1080px;
       margin: 0 auto;
       padding: 18px 24px 40px;
-      border-top: 1px solid var(--navy-border);
+      border-top: 1px solid var(--line);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -476,14 +450,14 @@
     }
 
     footer a {
-      color: var(--text-dim);
-      font-weight: 500;
-      text-decoration: none;
-      border-bottom: 1px solid var(--red);
-      padding-bottom: 1px;
+      color: var(--navy);
+      font-weight: 600;
+      text-decoration: underline;
+      text-decoration-color: var(--red);
+      text-underline-offset: 3px;
     }
 
-    footer a:hover { color: #ffffff; }
+    footer a:hover { color: var(--red); }
   </style>
 </head>
 <body>
@@ -494,7 +468,7 @@
         <p>Multi-turn scam & social-engineering trajectory analysis</p>
       </div>
       <div class="model-status">
-        <span class="status-dot" id="statusDot"></span>
+        <span class="status-square" id="statusDot"></span>
         <span id="statusText">Loading models locally...</span>
       </div>
     </div>
@@ -569,7 +543,7 @@ Line 3: next message..."></textarea>
 
       <div class="panel section-gap">
         <div class="panel-title">Turn-by-Turn Breakdown</div>
-        <p class="panel-note">Each message is encoded into a 384-dim sentence vector alongside step drift <code>1 - cos(e_t, e_{t-1})</code> and cumulative drift <code>1 - cos(e_t, e_0)</code>.</p>
+        <p class="panel-note">Each message is encoded into a 384-dim sentence vector alongside step drift <code class="mono">1 - cos(e_t, e_{t-1})</code> and cumulative drift <code class="mono">1 - cos(e_t, e_0)</code>.</p>
         <div style="overflow-x: auto;">
           <table class="data-table">
             <thead>
@@ -898,17 +872,17 @@ Line 3: next message..."></textarea>
         verdictBox.classList.add('danger');
         verdictTitle.textContent = 'High-Risk Scam Trajectory';
         verdictDesc.textContent = 'Strong social-engineering or credential-theft escalation detected.';
-        verdictScore.style.color = '#ff7b87';
+        verdictScore.style.color = '#9b0e18';
       } else if (finalProb >= 40) {
         verdictBox.classList.add('caution');
         verdictTitle.textContent = 'Caution — Verify Identity';
         verdictDesc.textContent = 'Sensitive or urgent request detected. Confirm the sender out-of-band.';
-        verdictScore.style.color = '#f0a830';
+        verdictScore.style.color = '#9a5b08';
       } else {
         verdictBox.classList.add('safe');
         verdictTitle.textContent = 'Low Risk / Safe';
         verdictDesc.textContent = 'No sustained manipulation trajectory detected across these turns.';
-        verdictScore.style.color = '#2ec486';
+        verdictScore.style.color = '#186a48';
       }
 
       verdictScore.textContent = `${finalProb.toFixed(1)}%`;
@@ -919,13 +893,6 @@ Line 3: next message..."></textarea>
       const labels = turns.map((_, i) => `Turn ${i + 1}`);
       if (riskChart) riskChart.destroy();
       const ctx = document.getElementById('riskChart').getContext('2d');
-      const lineColor = finalProb >= 70 ? '#ff4d5e' : finalProb >= 40 ? '#f0a830' : '#2ec486';
-      const fillColor = finalProb >= 70
-        ? 'rgba(255, 77, 94, 0.14)'
-        : finalProb >= 40
-        ? 'rgba(240, 168, 48, 0.12)'
-        : 'rgba(46, 196, 134, 0.12)';
-
       riskChart = new Chart(ctx, {
         type: 'line',
         data: {
@@ -934,18 +901,18 @@ Line 3: next message..."></textarea>
             {
               label: 'Scam Risk (%)',
               data: probs.map(p => Number(p.toFixed(1))),
-              borderColor: lineColor,
-              backgroundColor: fillColor,
+              borderColor: finalProb >= 70 ? '#c1121f' : '#0e1e38',
+              backgroundColor: finalProb >= 70 ? 'rgba(193, 18, 31, 0.08)' : 'rgba(14, 30, 56, 0.08)',
               borderWidth: 2.5,
               pointRadius: 4,
-              pointBackgroundColor: lineColor,
-              tension: 0.18,
+              pointBackgroundColor: finalProb >= 70 ? '#c1121f' : '#0e1e38',
+              tension: 0.15,
               fill: true
             },
             {
               label: 'High-Risk (70%)',
               data: labels.map(() => 70),
-              borderColor: 'rgba(255, 77, 94, 0.55)',
+              borderColor: 'rgba(193, 18, 31, 0.6)',
               borderDash: [5, 5],
               borderWidth: 1.5,
               pointRadius: 0
@@ -953,7 +920,7 @@ Line 3: next message..."></textarea>
             {
               label: 'Caution (40%)',
               data: labels.map(() => 40),
-              borderColor: 'rgba(240, 168, 48, 0.45)',
+              borderColor: 'rgba(154, 91, 8, 0.5)',
               borderDash: [3, 4],
               borderWidth: 1.25,
               pointRadius: 0
@@ -967,16 +934,16 @@ Line 3: next message..."></textarea>
             y: {
               min: 0,
               max: 100,
-              grid: { color: 'rgba(130, 152, 186, 0.14)' },
-              ticks: { color: '#8298ba', font: { family: 'IBM Plex Mono', size: 11 }, callback: v => v + '%' }
+              grid: { color: '#e6ebf2' },
+              ticks: { color: '#52627a', font: { family: 'IBM Plex Mono', size: 11 }, callback: v => v + '%' }
             },
             x: {
               grid: { display: false },
-              ticks: { color: '#8298ba', font: { family: 'IBM Plex Mono', size: 11 } }
+              ticks: { color: '#52627a', font: { family: 'IBM Plex Mono', size: 11 } }
             }
           },
           plugins: {
-            legend: { labels: { color: '#c3d1e6', boxWidth: 12, font: { family: 'IBM Plex Sans', size: 11 } } }
+            legend: { labels: { color: '#121c2d', boxWidth: 12, font: { family: 'IBM Plex Sans', size: 11 } } }
           }
         }
       });
