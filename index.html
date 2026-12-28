@@ -4,13 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TrueTellAI — Multi-Turn Scam Detection</title>
-
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-
   <style>
     :root {
       --bg: #060d1b;
@@ -20,26 +17,26 @@
       --input-bg: #071021;
       --border: rgba(148, 179, 224, 0.14);
       --border-strong: rgba(148, 179, 224, 0.26);
-
       --red: #dc2626;
       --red-hover: #b91c1c;
       --red-soft: rgba(220, 38, 38, 0.14);
       --red-text: #f87171;
-
       --text: #f1f5fb;
       --text-secondary: #b9c7dd;
       --muted: #788ead;
-
       --safe: #10b981;
       --safe-bg: rgba(16, 185, 129, 0.12);
       --caution: #f59e0b;
       --caution-bg: rgba(245, 158, 11, 0.12);
-
       --radius: 12px;
       --radius-sm: 8px;
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     body {
       font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -151,7 +148,10 @@
       transition: color 0.15s ease, background 0.15s ease;
     }
 
-    .tab-btn:hover { color: var(--text); }
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
     .tab-btn.active {
       background: var(--surface-2);
       color: var(--text);
@@ -187,8 +187,13 @@
       flex-shrink: 0;
     }
 
-    .status-dot.ready { background: var(--safe); }
-    .status-dot.error { background: var(--red-text); }
+    .status-dot.ready {
+      background: var(--safe);
+    }
+
+    .status-dot.error {
+      background: var(--red-text);
+    }
 
     .gh-link {
       width: 32px;
@@ -215,6 +220,7 @@
         padding: 12px 16px;
         flex-wrap: wrap;
       }
+
       .nav-links {
         order: 3;
         width: 100%;
@@ -229,8 +235,13 @@
       padding: 32px 24px 72px;
     }
 
-    .tab-panel { display: none; }
-    .tab-panel.active { display: block; }
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
 
     .page-header {
       margin-bottom: 24px;
@@ -276,7 +287,9 @@
       gap: 12px;
     }
 
-    .error-banner.visible { display: flex; }
+    .error-banner.visible {
+      display: flex;
+    }
 
     .retry-btn {
       background: var(--red);
@@ -300,7 +313,9 @@
     }
 
     @media (max-width: 880px) {
-      .workspace { grid-template-columns: 1fr; }
+      .workspace {
+        grid-template-columns: 1fr;
+      }
     }
 
     .card {
@@ -399,7 +414,10 @@
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    textarea::placeholder { color: #4c6284; }
+    textarea::placeholder {
+      color: #4c6284;
+    }
+
     textarea:focus {
       border-color: rgba(220, 38, 38, 0.65);
       box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
@@ -432,8 +450,14 @@
       transition: background 0.15s ease, transform 0.1s ease;
     }
 
-    .btn-primary:hover:not(:disabled) { background: var(--red-hover); }
-    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--red-hover);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
     .btn-primary:disabled {
       background: var(--surface-2);
       color: var(--muted);
@@ -455,16 +479,44 @@
       margin-bottom: 16px;
     }
 
-    .verdict.safe { border-left-color: var(--safe); background: var(--safe-bg); }
-    .verdict.caution { border-left-color: var(--caution); background: var(--caution-bg); }
-    .verdict.danger { border-left-color: var(--red); background: var(--red-soft); }
+    .verdict.safe {
+      border-left-color: var(--safe);
+      background: var(--safe-bg);
+    }
 
-    .verdict-title { font-size: 15px; font-weight: 600; color: var(--text); }
-    .verdict.danger .verdict-title { color: var(--red-text); }
-    .verdict.safe .verdict-title { color: var(--safe); }
-    .verdict.caution .verdict-title { color: var(--caution); }
+    .verdict.caution {
+      border-left-color: var(--caution);
+      background: var(--caution-bg);
+    }
 
-    .verdict-desc { font-size: 12.5px; color: var(--text-secondary); margin-top: 3px; }
+    .verdict.danger {
+      border-left-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .verdict-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .verdict.danger .verdict-title {
+      color: var(--red-text);
+    }
+
+    .verdict.safe .verdict-title {
+      color: var(--safe);
+    }
+
+    .verdict.caution .verdict-title {
+      color: var(--caution);
+    }
+
+    .verdict-desc {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
 
     .verdict-score {
       font-family: "JetBrains Mono", monospace;
@@ -513,7 +565,9 @@
     }
 
     /* Tables */
-    .section-gap { margin-top: 20px; }
+    .section-gap {
+      margin-top: 20px;
+    }
 
     .data-table {
       width: 100%;
@@ -540,8 +594,13 @@
       color: var(--text);
     }
 
-    .data-table tbody tr:last-child td { border-bottom: none; }
-    .data-table tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+    .data-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .data-table tbody tr:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
 
     .risk-cell {
       display: flex;
@@ -572,11 +631,25 @@
       display: inline-block;
     }
 
-    .risk-safe { background: var(--safe-bg); color: var(--safe); }
-    .risk-caution { background: var(--caution-bg); color: var(--caution); }
-    .risk-danger { background: var(--red-soft); color: var(--red-text); }
+    .risk-safe {
+      background: var(--safe-bg);
+      color: var(--safe);
+    }
 
-    .roadmap-card { max-width: 720px; }
+    .risk-caution {
+      background: var(--caution-bg);
+      color: var(--caution);
+    }
+
+    .risk-danger {
+      background: var(--red-soft);
+      color: var(--red-text);
+    }
+
+    .roadmap-card {
+      max-width: 720px;
+    }
+
     .roadmap-list {
       list-style: none;
       margin-top: 16px;
@@ -626,7 +699,9 @@
       transition: color 0.15s;
     }
 
-    footer a:hover { color: #ffffff; }
+    footer a:hover {
+      color: #ffffff;
+    }
   </style>
 </head>
 <body>
@@ -641,14 +716,12 @@
         </div>
         <span class="brand-name">TrueTell<span>AI</span></span>
       </a>
-
       <nav class="nav-links" aria-label="Primary">
         <button class="tab-btn active" data-tab="driftguard">DriftGuard</button>
         <button class="tab-btn" data-tab="benchmarks">Benchmarks</button>
         <button class="tab-btn" data-tab="voiceprint">VoicePrint Radar</button>
         <button class="tab-btn" data-tab="cloaklens">CloakLens</button>
       </nav>
-
       <div class="topbar-right">
         <div class="status-chip" title="Client-side WebAssembly inference status">
           <span class="status-dot" id="statusDot"></span>
@@ -677,7 +750,6 @@
         <h1>Conversation Risk Analyzer</h1>
         <p>Tracks semantic drift and social-engineering escalation turn by turn. Runs privately inside your browser with PyTorch-trained ONNX weights.</p>
       </div>
-
       <div class="workspace">
         <div class="card">
           <div class="card-head">
@@ -685,27 +757,22 @@
             <button class="clear-btn" id="clearBtn" type="button">Clear</button>
           </div>
           <p class="card-sub">Paste a chat thread with one message per line, or load a sample below.</p>
-
           <div class="preset-bar">
             <button class="preset-btn" id="presetScam" type="button">Scam Escalation</button>
             <button class="preset-btn" id="presetSafe" type="button">Security Question</button>
             <button class="preset-btn" id="presetNormal" type="button">Everyday Chat</button>
           </div>
-
           <textarea id="chatInput" placeholder="Paste conversation turns here, one message per line..."></textarea>
-
           <div class="form-footer">
             <span class="hint">Evaluates up to the last 16 turns locally</span>
             <button class="btn-primary" id="analyzeBtn" disabled>Loading AI Engine...</button>
           </div>
         </div>
-
         <div class="card">
           <div class="card-head">
             <h2 class="card-title">Risk Trajectory</h2>
           </div>
           <p class="card-sub">Causal 2-layer GRU sequence score trained on 15,549 ScamBench conversations.</p>
-
           <div class="verdict" id="verdictBox">
             <div>
               <div class="verdict-title" id="verdictTitle">Loading AI engine...</div>
@@ -713,7 +780,6 @@
             </div>
             <div class="verdict-score" id="verdictScore">--%</div>
           </div>
-
           <div class="metrics-row">
             <div class="metric-box">
               <div class="metric-label">Peak Risk</div>
@@ -728,13 +794,11 @@
               <div class="metric-val" id="kpiCum">--</div>
             </div>
           </div>
-
           <div class="chart-wrap">
             <canvas id="riskChart"></canvas>
           </div>
         </div>
       </div>
-
       <div class="card section-gap">
         <div class="card-head">
           <h2 class="card-title">Turn-by-Turn Breakdown</h2>
@@ -768,7 +832,6 @@
         <h1>Model Benchmarks & Calibration</h1>
         <p>Evaluated on 1,909 unseen English conversations from <code>shaw/scambench-training</code> after stripping backend system prompts.</p>
       </div>
-
       <div class="card">
         <div class="card-head">
           <h2 class="card-title">Architecture Progression</h2>
@@ -812,12 +875,11 @@
           </table>
         </div>
       </div>
-
       <div class="card section-gap">
         <div class="card-head">
           <h2 class="card-title">3-Zone Operating Thresholds</h2>
         </div>
-        <p class="card-sub">Setting the high-risk threshold to 70% lowers false positives on everyday chats to <strong>0.43%</strong> (3 / 699) while routing ambiguous requests to a caution band.</p>
+        <p class="card-sub">Setting the high-risk threshold to 70% lowers false positives on everyday chats to <strong>0.43%</strong> (3/699) while routing ambiguous requests to a caution band.</p>
         <div style="overflow-x: auto;">
           <table class="data-table">
             <thead>
@@ -945,14 +1007,17 @@
       chatInput.value = PRESETS.scam;
       if (extractor && driftSession) runAnalysis();
     });
+
     document.getElementById('presetSafe').addEventListener('click', () => {
       chatInput.value = PRESETS.safe;
       if (extractor && driftSession) runAnalysis();
     });
+
     document.getElementById('presetNormal').addEventListener('click', () => {
       chatInput.value = PRESETS.normal;
       if (extractor && driftSession) runAnalysis();
     });
+
     clearBtn.addEventListener('click', () => {
       chatInput.value = '';
       chatInput.focus();
@@ -964,6 +1029,9 @@
         document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
         btn.classList.add('active');
         document.getElementById(btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'driftguard' && riskChart) {
+          riskChart.resize();
+        }
       });
     });
 
@@ -972,12 +1040,13 @@
         import('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.mjs'),
         fetch('./driftguard_v3.onnx')
       ]);
-      if (!res.ok) throw new Error(`Could not fetch driftguard_v3.onnx (HTTP ${res.status})`);
+      if (!res.ok) {
+        throw new Error(`Could not fetch driftguard_v3.onnx (HTTP ${res.status})`);
+      }
       ort = ortMod.InferenceSession ? ortMod : ortMod.default;
       ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
       ort.env.wasm.numThreads = 1;
       ort.env.wasm.proxy = false;
-
       const modelBytes = new Uint8Array(await res.arrayBuffer());
       driftSession = await ort.InferenceSession.create(modelBytes, {
         executionProviders: ['wasm']
@@ -991,7 +1060,6 @@
       if (tf.env.backends?.onnx?.wasm) {
         tf.env.backends.onnx.wasm.numThreads = 1;
       }
-
       extractor = await tf.pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
         dtype: 'q8',
         device: 'wasm',
@@ -1007,9 +1075,11 @@
       errorBanner.classList.remove('visible');
       statusDot.classList.remove('ready', 'error');
       loadBarFill.classList.remove('done');
+      loadBarFill.style.opacity = '1';
       loadBarFill.style.width = '10%';
       analyzeBtn.disabled = true;
       analyzeBtn.textContent = 'Loading AI Engine...';
+      verdictTitle.textContent = 'Loading AI engine...';
 
       const start = performance.now();
       let currentLabel = 'Loading models';
@@ -1028,15 +1098,13 @@
             verdictTitle.textContent = `Downloading AI encoder (${pct}%)`;
           })
         ]);
-
         clearInterval(timer);
         const totalSecs = ((performance.now() - start) / 1000).toFixed(1);
         loadBarFill.classList.add('done');
         statusDot.classList.add('ready');
-        statusText.textContent = `Ready · ${totalSecs}s`;
+        statusText.textContent = `Ready ${totalSecs}s`;
         analyzeBtn.disabled = false;
         analyzeBtn.textContent = 'Analyze Conversation';
-
         await runAnalysis();
       } catch (err) {
         clearInterval(timer);
@@ -1047,6 +1115,8 @@
         errorMessage.textContent = `Model load failed: ${err?.message || err}`;
         errorBanner.classList.add('visible');
         analyzeBtn.textContent = 'Engine Unavailable';
+        verdictTitle.textContent = 'AI Engine Failed to Load';
+        verdictDesc.textContent = err?.message || 'Check the error banner or click Retry.';
       }
     }
 
@@ -1078,7 +1148,11 @@
 
     function escapeHtml(str) {
       return str.replace(/[&<>"']/g, m => ({
-        '&': '&', '<': '<', '>': '>', '"': '"', "'": '''
+        '&': '&',
+        '<': '<',
+        '>': '>',
+        '"': '"',
+        "'": '''
       }[m]));
     }
 
@@ -1094,8 +1168,8 @@
         const output = await extractor(turns, { pooling: 'mean', normalize: true });
         const rawData = output.data;
         const L = turns.length;
-
         const embs = [];
+
         for (let t = 0; t < L; t++) {
           const slice = rawData.subarray(t * EMB_DIM, (t + 1) * EMB_DIM);
           embs.push(normalizeVec(slice));
@@ -1110,7 +1184,6 @@
           const cumD = Math.min(2.0, Math.max(0.0, 1.0 - dot(embs[t], embs[0])));
           stepDrifts.push(stepD);
           cumDrifts.push(cumD);
-
           const offset = t * (EMB_DIM + 2);
           feats.set(embs[t], offset);
           feats[offset + EMB_DIM] = stepD;
@@ -1121,7 +1194,6 @@
         const results = await driftSession.run({ features: inputTensor });
         const logits = results.logits.data;
         const probs = Array.from(logits).map(x => sigmoid(x) * 100);
-
         renderResults(turns, probs, stepDrifts, cumDrifts);
       } catch (err) {
         console.error('Inference error:', err);
@@ -1215,15 +1287,29 @@
               min: 0,
               max: 100,
               grid: { color: 'rgba(148, 179, 224, 0.1)' },
-              ticks: { color: '#788ead', font: { family: 'JetBrains Mono', size: 11 }, callback: v => v + '%' }
+              ticks: {
+                color: '#788ead',
+                font: { family: 'JetBrains Mono', size: 11 },
+                callback: v => v + '%'
+              }
             },
             x: {
               grid: { display: false },
-              ticks: { color: '#788ead', font: { family: 'JetBrains Mono', size: 11 } }
+              ticks: {
+                color: '#788ead',
+                font: { family: 'JetBrains Mono', size: 11 }
+              }
             }
           },
           plugins: {
-            legend: { labels: { color: '#b9c7dd', boxWidth: 10, usePointStyle: true, font: { family: 'Plus Jakarta Sans', size: 11 } } }
+            legend: {
+              labels: {
+                color: '#b9c7dd',
+                boxWidth: 10,
+                usePointStyle: true,
+                font: { family: 'Plus Jakarta Sans', size: 11 }
+              }
+            }
           }
         }
       });
@@ -1246,8 +1332,7 @@
                 <span class="risk-tag ${cls}">${p.toFixed(1)}%</span>
               </div>
             </td>
-          </tr>
-        `;
+          </tr>`;
       }).join('');
     }
 
