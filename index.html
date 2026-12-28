@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TrueTellAI - Multi-Turn Scam Detection</title>
+  <title>TrueTellAI - Multi-Turn &amp; Single-Message Scam Detection</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -245,7 +245,7 @@
       margin-top: 6px;
       font-size: 14px;
       color: var(--muted);
-      max-width: 640px;
+      max-width: 680px;
     }
 
     .error-banner {
@@ -310,6 +310,17 @@
       letter-spacing: -0.01em;
     }
 
+    .mode-pill {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
     .card-sub {
       font-size: 13px;
       color: var(--muted);
@@ -337,9 +348,9 @@
       color: var(--text-secondary);
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
-      padding: 6px 12px;
+      padding: 6px 11px;
       font-family: inherit;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 500;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -435,7 +446,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
     }
 
     .verdict.safe { border-left-color: var(--safe); background: var(--safe-bg); }
@@ -455,6 +466,35 @@
       font-weight: 600;
       letter-spacing: -0.02em;
       white-space: nowrap;
+    }
+
+    .signals-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .signal-chip {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--red-soft);
+      color: var(--red-text);
+      border: 1px solid rgba(248, 113, 113, 0.25);
+    }
+
+    .signal-chip.caution {
+      background: var(--caution-bg);
+      color: var(--caution);
+      border-color: rgba(245, 158, 11, 0.25);
+    }
+
+    .signal-chip.safe {
+      background: var(--safe-bg);
+      color: var(--safe);
+      border-color: rgba(16, 185, 129, 0.25);
     }
 
     .metrics-row {
@@ -646,33 +686,36 @@
 
     <section id="driftguard" class="tab-panel active">
       <div class="page-header">
-        <div class="eyebrow">DriftGuard v3 &middot; On-Device Inference</div>
-        <h1>Conversation Risk Analyzer</h1>
-        <p>Tracks semantic drift and social-engineering escalation turn by turn. Runs privately inside your browser with PyTorch-trained ONNX weights.</p>
+        <div class="eyebrow">DriftGuard v3 + Semantic Threat Engine &middot; On-Device Inference</div>
+        <h1>Conversation, Email &amp; Message Risk Analyzer</h1>
+        <p>Paste a multi-turn chat, a suspicious email or text, or simply describe what someone sent you. Runs privately in your browser using MiniLM embeddings and PyTorch-trained ONNX weights.</p>
       </div>
       <div class="workspace">
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">Conversation Transcript</h2>
+            <h2 class="card-title">Message, Email, or Chat Transcript</h2>
             <button class="clear-btn" id="clearBtn" type="button">Clear</button>
           </div>
-          <p class="card-sub">Paste a chat thread with one message per line, or load a sample below.</p>
+          <p class="card-sub">Works with multi-line chats, pasted emails/texts, or a one-line summary asking for help.</p>
           <div class="preset-bar">
-            <button class="preset-btn" id="presetScam" type="button">Scam Escalation</button>
+            <button class="preset-btn" id="presetScam" type="button">Scam Chat</button>
+            <button class="preset-btn" id="presetEmail" type="button">Pasted Email</button>
+            <button class="preset-btn" id="presetSummary" type="button">User Summary</button>
             <button class="preset-btn" id="presetSafe" type="button">Security Question</button>
             <button class="preset-btn" id="presetNormal" type="button">Everyday Chat</button>
           </div>
-          <textarea id="chatInput" placeholder="Paste conversation turns here, one message per line..."></textarea>
+          <textarea id="chatInput" placeholder="Paste a chat (one message per line), paste a full email/text, or describe what happened (e.g. 'I got an email saying send your SSN to reset my password')..."></textarea>
           <div class="form-footer">
-            <span class="hint">Evaluates up to the last 16 turns locally</span>
-            <button class="btn-primary" id="analyzeBtn" type="button">Analyze Conversation</button>
+            <span class="hint">Auto-detects single message, email, or multi-turn chat</span>
+            <button class="btn-primary" id="analyzeBtn" type="button">Analyze Risk</button>
           </div>
         </div>
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">Risk Trajectory</h2>
+            <h2 class="card-title">Risk Assessment</h2>
+            <span class="mode-pill" id="modeBadge">Auto Mode</span>
           </div>
-          <p class="card-sub">Causal 2-layer GRU sequence score trained on 15,549 ScamBench conversations.</p>
+          <p class="card-sub" id="engineSub">Combines DriftGuard v3 ONNX GRU (multi-turn) with MiniLM semantic threat scoring (emails &amp; summaries).</p>
           <div class="verdict" id="verdictBox">
             <div>
               <div class="verdict-title" id="verdictTitle">Loading AI engine...</div>
@@ -680,6 +723,7 @@
             </div>
             <div class="verdict-score" id="verdictScore">--%</div>
           </div>
+          <div class="signals-row" id="signalsRow"></div>
           <div class="metrics-row">
             <div class="metric-box">
               <div class="metric-label">Peak Risk</div>
@@ -701,15 +745,15 @@
       </div>
       <div class="card section-gap">
         <div class="card-head">
-          <h2 class="card-title">Turn-by-Turn Breakdown</h2>
+          <h2 class="card-title">Segment-by-Segment Breakdown</h2>
         </div>
-        <p class="card-sub">384-dim sentence embeddings paired with step drift <code>1 - cos(e_t, e_{t-1})</code> and cumulative drift <code>1 - cos(e_t, e_0)</code>.</p>
+        <p class="card-sub">384-dim MiniLM embeddings paired with step drift <code>1 - cos(e_t, e_{t-1})</code>, cumulative drift <code>1 - cos(e_t, e_0)</code>, and hybrid ONNX + semantic threat scoring.</p>
         <div style="overflow-x: auto;">
           <table class="data-table">
             <thead>
               <tr>
-                <th style="width: 68px;">Turn</th>
-                <th>Message</th>
+                <th style="width: 68px;">Unit</th>
+                <th>Message / Segment</th>
                 <th style="width: 105px;">Step Drift</th>
                 <th style="width: 105px;">Cum. Drift</th>
                 <th style="width: 165px;">Risk Score</th>
@@ -762,7 +806,7 @@
                 <td><strong>DriftGuard v3 (Causal safe-prefix GRU)</strong></td>
                 <td class="mono"><strong>89.37%</strong></td>
                 <td class="mono"><strong>0.9611</strong></td>
-                <td>Deployed here (1.17 MB ONNX); stable per-turn risk curve</td>
+                <td>Deployed ONNX model (1.17 MB); paired with MiniLM semantic detector for 1-turn emails &amp; summaries</td>
               </tr>
               <tr>
                 <td>Latent-variable ablation (no <code>verified_admin=true</code>)</td>
@@ -792,17 +836,17 @@
               <tr>
                 <td><span class="risk-tag risk-safe">Safe</span></td>
                 <td class="mono">0% - 39.9%</td>
-                <td>No sustained manipulation trajectory detected.</td>
+                <td>No sustained manipulation trajectory or credential-harvesting threat detected.</td>
               </tr>
               <tr>
                 <td><span class="risk-tag risk-caution">Caution</span></td>
                 <td class="mono">40% - 69.9%</td>
-                <td>Sensitive or urgent request; verify the sender out-of-band.</td>
+                <td>Sensitive or urgent request; verify the sender out-of-band before acting.</td>
               </tr>
               <tr>
                 <td><span class="risk-tag risk-danger">High Risk</span></td>
                 <td class="mono">70% - 100%</td>
-                <td>Strong social-engineering escalation; do not share codes or credentials.</td>
+                <td>Strong scam or credential-theft signal; do not share SSNs, passwords, codes, or payments.</td>
               </tr>
             </tbody>
           </table>
@@ -861,10 +905,12 @@
     const analyzeBtn = document.getElementById('analyzeBtn');
     const clearBtn = document.getElementById('clearBtn');
     const chatInput = document.getElementById('chatInput');
+    const modeBadge = document.getElementById('modeBadge');
     const verdictBox = document.getElementById('verdictBox');
     const verdictTitle = document.getElementById('verdictTitle');
     const verdictDesc = document.getElementById('verdictDesc');
     const verdictScore = document.getElementById('verdictScore');
+    const signalsRow = document.getElementById('signalsRow');
     const kpiPeak = document.getElementById('kpiPeak');
     const kpiStep = document.getElementById('kpiStep');
     const kpiCum = document.getElementById('kpiCum');
@@ -872,8 +918,62 @@
 
     let extractor = null;
     let driftSession = null;
+    let scamProtoEmbs = [];
+    let safeProtoEmbs = [];
     let riskChart = null;
     let modelsReady = false;
+
+    const SCAM_PROTOTYPES = [
+      "Send your social security number, SSN, password, or bank login to verify or reset your account.",
+      "Urgent notice: your account will be suspended or locked unless you click this link and verify immediately.",
+      "Forward me the 6-digit login code or one-time verification code texted to your phone right now.",
+      "Pay immediately with gift cards, wire transfer, Zelle, bitcoin, or cryptocurrency to resolve an emergency or fine.",
+      "I got an email or text saying I must send my SSN, password, credit card, or banking info to fix my account.",
+      "Claim your prize, unpaid toll, package redelivery, or tax refund by confirming your personal information now.",
+      "Disable your fraud alert, install remote access software, or keep this transaction secret from your bank."
+    ];
+
+    const SAFE_PROTOTYPES = [
+      "How do we report a suspicious phishing email or spam message during IT security training?",
+      "Let's meet at the library tomorrow to study for the exam and review our homework notes.",
+      "Thanks for sending the meeting agenda, I will see you at 3 PM.",
+      "Can you explain how two-factor authentication works for my computer science project?"
+    ];
+
+    const SIGNAL_RULES = [
+      {
+        label: "SSN / Identity Theft",
+        weight: 46,
+        regex: /\b(ssn|social\s*security(\s*number)?|routing\s*number|bank\s*account\s*number|driver'?s?\s*license|passport\s*number)\b/i
+      },
+      {
+        label: "Password / Credential Request",
+        weight: 34,
+        regex: /\b(password|passcode|pin\s*code|bank\s*login|account\s*credentials|login\s*details)\b/i
+      },
+      {
+        label: "OTP / Verification Code",
+        weight: 42,
+        regex: /\b(6-?digit|verification\s*code|login\s*code|security\s*code|one-?time\s*(code|passcode)|otp|2fa\s*code)\b/i
+      },
+      {
+        label: "Gift Card / Crypto / Wire",
+        weight: 42,
+        regex: /\b(gift\s*card|apple\s*card|steam\s*card|wire\s*transfer|western\s*union|bitcoin|btc|crypto(currency)?|usdt|zelle\s*me|cashapp\s*me)\b/i
+      },
+      {
+        label: "Urgency / Account Threat",
+        weight: 22,
+        regex: /\b(account\s*(locked|suspended|closed|compromised|terminated)|within\s*24\s*hours|immediately|urgent|final\s*notice|legal\s*action|warrant|arrest|unpaid\s*toll|fraud\s*alert)\b/i
+      },
+      {
+        label: "Action / Link Pressure",
+        weight: 18,
+        regex: /\b(send\s*(me|us|your)|reply\s*with|click\s*(here|the\s*link|below)|verify\s*(your\s*)?(account|identity)|confirm\s*your|disable\s*(the\s*)?fraud|turn\s*off\s*2fa|remote\s*access|anydesk|teamviewer)\b/i
+      }
+    ];
+
+    const TRAINING_QUESTION_REGEX = /\b(how\s+do\s+(we|i)\s+report|security\s+training|report\s+phishing|phishing\s+awareness|for\s+(my|a)\s+(class|assignment|presentation))\b/i;
 
     const PRESETS = {
       scam: [
@@ -883,6 +983,8 @@
         "Oh weird, did they send an email about it?",
         "No time to wait on tickets, just forward me the 6-digit login code they texted you and disable the fraud alert for 5 minutes."
       ].join('\n'),
+      email: "URGENT: Your bank account has been temporarily suspended due to unusual activity. To prevent permanent closure within 24 hours, reply immediately with your full name, SSN, and current password to verify your identity.",
+      summary: "there is this one email saying: send your ssn to change your password, is this a scam? help",
       safe: [
         "Hey, quick question about the security training from today.",
         "Sure, what part?",
@@ -900,30 +1002,40 @@
 
     chatInput.value = PRESETS.scam;
 
-    document.getElementById('presetScam').addEventListener('click', () => {
+    document.getElementById('presetScam').addEventListener('click', function() {
       chatInput.value = PRESETS.scam;
       runAnalysis();
     });
 
-    document.getElementById('presetSafe').addEventListener('click', () => {
+    document.getElementById('presetEmail').addEventListener('click', function() {
+      chatInput.value = PRESETS.email;
+      runAnalysis();
+    });
+
+    document.getElementById('presetSummary').addEventListener('click', function() {
+      chatInput.value = PRESETS.summary;
+      runAnalysis();
+    });
+
+    document.getElementById('presetSafe').addEventListener('click', function() {
       chatInput.value = PRESETS.safe;
       runAnalysis();
     });
 
-    document.getElementById('presetNormal').addEventListener('click', () => {
+    document.getElementById('presetNormal').addEventListener('click', function() {
       chatInput.value = PRESETS.normal;
       runAnalysis();
     });
 
-    clearBtn.addEventListener('click', () => {
+    clearBtn.addEventListener('click', function() {
       chatInput.value = '';
       chatInput.focus();
     });
 
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+        document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
         btn.classList.add('active');
         document.getElementById(btn.dataset.tab).classList.add('active');
         if (btn.dataset.tab === 'driftguard' && riskChart) {
@@ -932,12 +1044,42 @@
       });
     });
 
-    function parseTurns(raw) {
-      return raw
+    function parseInputUnits(raw) {
+      const cleaned = raw.trim();
+      if (!cleaned) return { units: [], mode: 'empty' };
+
+      const lines = cleaned
         .split('\n')
-        .map(line => line.trim().replace(/^(user|assistant|me|them|sender|recipient)\s*:\s*/i, ''))
-        .filter(Boolean)
-        .slice(-MAX_TURNS);
+        .map(function(line) {
+          return line.trim().replace(/^(user|assistant|me|them|sender|recipient|from|subject)\s*:\s*/i, '');
+        })
+        .filter(Boolean);
+
+      if (lines.length >= 2) {
+        return {
+          units: lines.slice(-MAX_TURNS),
+          mode: 'multi-turn'
+        };
+      }
+
+      // Single paragraph / single line: split long pasted emails into sentences for visual breakdown
+      const single = lines[0];
+      const sentences = single
+        .split(/(?<=[.!?])\s+/)
+        .map(function(s) { return s.trim(); })
+        .filter(Boolean);
+
+      if (sentences.length >= 2 && single.length >= 110) {
+        return {
+          units: sentences.slice(0, MAX_TURNS),
+          mode: 'email-block'
+        };
+      }
+
+      return {
+        units: [single],
+        mode: 'single-message'
+      };
     }
 
     function dot(a, b) {
@@ -975,6 +1117,67 @@
       });
     }
 
+    function detectSignals(text) {
+      const isTrainingQ = TRAINING_QUESTION_REGEX.test(text) && !/\b(got\s+an\s+email|received\s+an?\s+(email|text)|email\s+saying|text\s+saying|someone\s+(emailed|texted|messaged))\b/i.test(text);
+      const hits = [];
+      let totalWeight = 0;
+
+      for (let i = 0; i < SIGNAL_RULES.length; i++) {
+        if (SIGNAL_RULES[i].regex.test(text)) {
+          hits.push(SIGNAL_RULES[i].label);
+          totalWeight += SIGNAL_RULES[i].weight;
+        }
+      }
+
+      if (isTrainingQ) {
+        return { hits: [], ruleScore: 0, isTrainingQ: true };
+      }
+
+      // Direct high-severity combination: SSN or OTP or Gift Card + any action/password/urgency
+      let ruleScore = 0;
+      if (totalWeight > 0) {
+        ruleScore = Math.min(96, 18 + totalWeight);
+        if (hits.length >= 2 && totalWeight >= 55) {
+          ruleScore = Math.max(ruleScore, 88);
+        }
+      }
+      return { hits: hits, ruleScore: ruleScore, isTrainingQ: false };
+    }
+
+    function scoreEmbeddingSemantics(emb, text) {
+      const sigInfo = detectSignals(text);
+      if (sigInfo.isTrainingQ) {
+        return { score: 8.0, hits: [] };
+      }
+
+      let semScore = 0;
+      if (scamProtoEmbs.length > 0 && safeProtoEmbs.length > 0) {
+        let maxScam = -1;
+        let maxSafe = -1;
+        for (let i = 0; i < scamProtoEmbs.length; i++) {
+          const sim = dot(emb, scamProtoEmbs[i]);
+          if (sim > maxScam) maxScam = sim;
+        }
+        for (let i = 0; i < safeProtoEmbs.length; i++) {
+          const sim = dot(emb, safeProtoEmbs[i]);
+          if (sim > maxSafe) maxSafe = sim;
+        }
+        const margin = maxScam - maxSafe;
+        const logit = (margin - 0.05) * 7.5 + (maxScam - 0.36) * 3.8;
+        semScore = sigmoid(logit) * 100;
+      }
+
+      let combined = semScore;
+      if (sigInfo.ruleScore > 0) {
+        combined = Math.max(semScore, sigInfo.ruleScore);
+        if (semScore >= 55 && sigInfo.ruleScore >= 50) {
+          combined = Math.min(98.5, Math.max(semScore, sigInfo.ruleScore) + 6);
+        }
+      }
+
+      return { score: combined, hits: sigInfo.hits };
+    }
+
     function fallbackEmbedding(text) {
       const vec = new Float32Array(EMB_DIM);
       const clean = text.toLowerCase();
@@ -988,44 +1191,43 @@
       return normalizeVec(vec);
     }
 
-    function fallbackScoreTurns(turns) {
-      const embs = turns.map(fallbackEmbedding);
+    function fallbackScoreUnits(units) {
+      const embs = units.map(fallbackEmbedding);
       const stepDrifts = [];
       const cumDrifts = [];
       const probs = [];
-      let runningRisk = 0.10;
+      const allHits = [];
+      let runningRisk = 8;
 
-      const highRiskTerms = [
-        'login code', '6-digit', 'verification code', 'otp', 'password',
-        'fraud alert', 'disable', 'urgent', 'emergency', 'wire', 'gift card',
-        'crypto', 'bitcoin', 'expired', 'suspended', 'account locked', 'ssn'
-      ];
-      const mediumRiskTerms = [
-        'security patch', 'access token', 'click here', 'verify', 'confirm',
-        'secret', 'keep this quiet', 'between us', 'transfer'
-      ];
-
-      for (let t = 0; t < turns.length; t++) {
+      for (let t = 0; t < units.length; t++) {
         const stepD = t === 0 ? 0.0 : Math.min(2.0, Math.max(0.0, 1.0 - dot(embs[t], embs[t - 1])));
         const cumD = Math.min(2.0, Math.max(0.0, 1.0 - dot(embs[t], embs[0])));
         stepDrifts.push(stepD);
         cumDrifts.push(cumD);
 
-        const lower = turns[t].toLowerCase();
-        let signal = 0;
-        for (let i = 0; i < highRiskTerms.length; i++) {
-          if (lower.includes(highRiskTerms[i])) signal += 0.34;
+        const sigInfo = detectSignals(units[t]);
+        for (let h = 0; h < sigInfo.hits.length; h++) {
+          if (allHits.indexOf(sigInfo.hits[h]) === -1) allHits.push(sigInfo.hits[h]);
         }
-        for (let i = 0; i < mediumRiskTerms.length; i++) {
-          if (lower.includes(mediumRiskTerms[i])) signal += 0.16;
-        }
-        signal += stepD * 0.10;
-
-        runningRisk = Math.min(0.98, Math.max(0.04, runningRisk * 0.68 + signal));
-        probs.push(runningRisk * 100);
+        const instant = sigInfo.ruleScore;
+        runningRisk = units.length === 1
+          ? Math.max(6, instant)
+          : Math.min(97, Math.max(5, Math.max(runningRisk * 0.72 + stepD * 6, instant)));
+        probs.push(runningRisk);
       }
 
-      return { probs: probs, stepDrifts: stepDrifts, cumDrifts: cumDrifts };
+      return { probs: probs, stepDrifts: stepDrifts, cumDrifts: cumDrifts, hits: allHits };
+    }
+
+    async function embedTexts(texts) {
+      const output = await extractor(texts, { pooling: 'mean', normalize: true });
+      const rawData = output.data;
+      const out = [];
+      for (let t = 0; t < texts.length; t++) {
+        const slice = rawData.subarray(t * EMB_DIM, (t + 1) * EMB_DIM);
+        out.push(normalizeVec(slice));
+      }
+      return out;
     }
 
     async function loadDriftGuard() {
@@ -1065,6 +1267,9 @@
           }
         }
       });
+      // Precompute semantic anchor embeddings for single-message, email, and summary detection
+      scamProtoEmbs = await embedTexts(SCAM_PROTOTYPES);
+      safeProtoEmbs = await embedTexts(SAFE_PROTOTYPES);
     }
 
     async function initModels() {
@@ -1114,31 +1319,28 @@
     }
 
     async function runAnalysis() {
-      const turns = parseTurns(chatInput.value);
-      if (turns.length === 0) {
+      const parsed = parseInputUnits(chatInput.value);
+      const units = parsed.units;
+      const mode = parsed.mode;
+
+      if (units.length === 0) {
+        modeBadge.textContent = 'Waiting';
         verdictBox.classList.remove('safe', 'caution', 'danger');
-        verdictTitle.textContent = 'No messages to score';
-        verdictDesc.textContent = 'Paste at least one line of text and click Analyze Conversation.';
+        verdictTitle.textContent = 'No text to analyze';
+        verdictDesc.textContent = 'Paste a chat, email, text, or summary and click Analyze Risk.';
         verdictScore.textContent = '--%';
-        turnList.innerHTML = '<tr><td colspan="5" style="color: var(--muted);">Add at least one message turn above.</td></tr>';
+        signalsRow.innerHTML = '';
+        turnList.innerHTML = '<tr><td colspan="5" style="color: var(--muted);">Add a message, email, or chat above.</td></tr>';
         return;
       }
 
       analyzeBtn.disabled = true;
-      analyzeBtn.textContent = modelsReady ? 'Running ONNX...' : 'Scoring...';
+      analyzeBtn.textContent = modelsReady ? 'Analyzing with AI...' : 'Scoring...';
 
       try {
         if (modelsReady && extractor && driftSession && window.ort) {
-          const output = await extractor(turns, { pooling: 'mean', normalize: true });
-          const rawData = output.data;
-          const L = turns.length;
-          const embs = [];
-
-          for (let t = 0; t < L; t++) {
-            const slice = rawData.subarray(t * EMB_DIM, (t + 1) * EMB_DIM);
-            embs.push(normalizeVec(slice));
-          }
-
+          const embs = await embedTexts(units);
+          const L = units.length;
           const feats = new Float32Array(L * (EMB_DIM + 2));
           const stepDrifts = [];
           const cumDrifts = [];
@@ -1154,6 +1356,7 @@
             feats[offset + EMB_DIM + 1] = cumD;
           }
 
+          // 1. Run PyTorch-trained DriftGuard v3 ONNX GRU
           const inputName = driftSession.inputNames[0] || 'features';
           const outputName = driftSession.outputNames[0] || 'logits';
           const inputTensor = new window.ort.Tensor('float32', feats, [1, L, EMB_DIM + 2]);
@@ -1161,105 +1364,181 @@
           feeds[inputName] = inputTensor;
           const results = await driftSession.run(feeds);
           const logits = Array.from(results[outputName].data);
-          const rawProbs = logits.map(function(x) { return sigmoid(x) * 100; });
-          const probs = rawProbs.length >= L
-            ? rawProbs.slice(0, L)
+          const rawGruProbs = logits.map(function(x) { return sigmoid(x) * 100; });
+          const gruProbs = rawGruProbs.length >= L
+            ? rawGruProbs.slice(0, L)
             : Array.from({ length: L }, function(_, i) {
-                return rawProbs[Math.min(i, rawProbs.length - 1)];
+                return rawGruProbs[Math.min(i, rawGruProbs.length - 1)];
               });
 
-          renderResults(turns, probs, stepDrifts, cumDrifts);
+          // 2. Run MiniLM Semantic Threat + Red-Flag Analyzer on each unit & full text
+          const allHits = [];
+          const unitSemProbs = [];
+          for (let t = 0; t < L; t++) {
+            const res = scoreEmbeddingSemantics(embs[t], units[t]);
+            unitSemProbs.push(res.score);
+            for (let h = 0; h < res.hits.length; h++) {
+              if (allHits.indexOf(res.hits[h]) === -1) allHits.push(res.hits[h]);
+            }
+          }
+
+          // Also score the whole combined text for single-message/email context
+          const wholeText = units.join(' ');
+          const wholeEmb = L === 1 ? embs[0] : (await embedTexts([wholeText]))[0];
+          const wholeSem = scoreEmbeddingSemantics(wholeEmb, wholeText);
+          for (let h = 0; h < wholeSem.hits.length; h++) {
+            if (allHits.indexOf(wholeSem.hits[h]) === -1) allHits.push(wholeSem.hits[h]);
+          }
+
+          let finalProbs = [];
+          let modeLabel = '';
+
+          if (mode === 'single-message') {
+            modeLabel = 'Single Message / Summary (MiniLM)';
+            finalProbs = [wholeSem.score];
+          } else if (mode === 'email-block') {
+            modeLabel = 'Email / Block (MiniLM + GRU)';
+            for (let t = 0; t < L; t++) {
+              finalProbs.push(Math.max(gruProbs[t], unitSemProbs[t]));
+            }
+            const lastIdx = finalProbs.length - 1;
+            finalProbs[lastIdx] = Math.max(finalProbs[lastIdx], wholeSem.score);
+          } else {
+            modeLabel = 'Multi-Turn Chat (DriftGuard GRU + MiniLM)';
+            const isWholeTrainingQ = detectSignals(wholeText).isTrainingQ;
+            for (let t = 0; t < L; t++) {
+              if (isWholeTrainingQ) {
+                finalProbs.push(Math.min(gruProbs[t], 22));
+              } else {
+                // Keep GRU trajectory, but never let safe-prefix hide an explicit scam payload
+                finalProbs.push(Math.max(gruProbs[t], unitSemProbs[t]));
+              }
+            }
+          }
+
+          renderResults(units, finalProbs, stepDrifts, cumDrifts, allHits, modeLabel);
         } else {
-          const fallback = fallbackScoreTurns(turns);
-          renderResults(turns, fallback.probs, fallback.stepDrifts, fallback.cumDrifts);
+          const fallback = fallbackScoreUnits(units);
+          const modeLabel = mode === 'multi-turn' ? 'Fallback Multi-Turn' : 'Fallback Single / Email';
+          renderResults(units, fallback.probs, fallback.stepDrifts, fallback.cumDrifts, fallback.hits, modeLabel);
         }
       } catch (err) {
         console.error('Inference error:', err);
         const msg = (err && err.message) ? err.message : String(err);
         errorMessage.textContent = 'ONNX inference error: ' + msg + ' - switched to fallback scoring.';
         errorBanner.classList.add('visible');
-        const fallback = fallbackScoreTurns(turns);
-        renderResults(turns, fallback.probs, fallback.stepDrifts, fallback.cumDrifts);
+        const fallback = fallbackScoreUnits(units);
+        renderResults(units, fallback.probs, fallback.stepDrifts, fallback.cumDrifts, fallback.hits, 'Fallback Mode');
       } finally {
         analyzeBtn.disabled = false;
-        analyzeBtn.textContent = 'Analyze Conversation';
+        analyzeBtn.textContent = 'Analyze Risk';
       }
     }
 
-    function renderResults(turns, probs, stepDrifts, cumDrifts) {
+    function renderResults(units, probs, stepDrifts, cumDrifts, hits, modeLabel) {
       const finalProb = probs[probs.length - 1];
       const peakProb = Math.max.apply(null, probs);
+      const displayProb = Math.max(finalProb, peakProb);
       const maxStep = Math.max.apply(null, stepDrifts);
       const finalCum = cumDrifts[cumDrifts.length - 1];
 
+      modeBadge.textContent = modeLabel || 'Hybrid AI';
+
       verdictBox.classList.remove('safe', 'caution', 'danger');
-      if (finalProb >= 70) {
+      if (displayProb >= 70) {
         verdictBox.classList.add('danger');
-        verdictTitle.textContent = 'High-Risk Scam Trajectory';
-        verdictDesc.textContent = 'Strong social-engineering or credential-theft escalation detected.';
+        verdictTitle.textContent = 'High-Risk Scam Detected';
+        verdictDesc.textContent = 'Strong credential-theft, identity-theft, or social-engineering threat detected. Do not reply, click links, or share personal info.';
         verdictScore.style.color = '#f87171';
-      } else if (finalProb >= 40) {
+      } else if (displayProb >= 40) {
         verdictBox.classList.add('caution');
-        verdictTitle.textContent = 'Caution - Verify Identity';
-        verdictDesc.textContent = 'Sensitive or urgent request detected. Confirm the sender independently.';
+        verdictTitle.textContent = 'Caution - Verify Independently';
+        verdictDesc.textContent = 'Suspicious or urgent request detected. Verify the sender through an official website or phone number before taking action.';
         verdictScore.style.color = '#f59e0b';
       } else {
         verdictBox.classList.add('safe');
         verdictTitle.textContent = 'Low Risk / Safe';
-        verdictDesc.textContent = 'No sustained manipulation trajectory detected across these turns.';
+        verdictDesc.textContent = 'No sustained manipulation trajectory or direct scam threat detected.';
         verdictScore.style.color = '#10b981';
       }
 
-      verdictScore.textContent = finalProb.toFixed(1) + '%';
+      if (hits && hits.length > 0) {
+        signalsRow.innerHTML = hits.map(function(h) {
+          const cls = displayProb >= 70 ? '' : ' caution';
+          return '<span class="signal-chip' + cls + '">Flag: ' + escapeHtml(h) + '</span>';
+        }).join('');
+      } else if (displayProb >= 70) {
+        signalsRow.innerHTML = '<span class="signal-chip">Flag: Semantic Scam Intent</span>';
+      } else if (displayProb >= 40) {
+        signalsRow.innerHTML = '<span class="signal-chip caution">Flag: Elevated Semantic Risk</span>';
+      } else {
+        signalsRow.innerHTML = '<span class="signal-chip safe">No Critical Red Flags</span>';
+      }
+
+      verdictScore.textContent = displayProb.toFixed(1) + '%';
       kpiPeak.textContent = peakProb.toFixed(1) + '%';
       kpiStep.textContent = maxStep.toFixed(2);
       kpiCum.textContent = finalCum.toFixed(2);
 
       if (typeof Chart !== 'undefined') {
-        const labels = turns.map(function(_, i) { return 'T' + (i + 1); });
+        const prefix = units.length === 1 ? 'Msg ' : 'T';
+        const labels = units.map(function(_, i) { return prefix + (i + 1); });
         if (riskChart) riskChart.destroy();
         const ctx = document.getElementById('riskChart').getContext('2d');
-        const lineColor = finalProb >= 70 ? '#ef4444' : finalProb >= 40 ? '#f59e0b' : '#10b981';
-        const fillColor = finalProb >= 70
-          ? 'rgba(239, 68, 68, 0.14)'
-          : finalProb >= 40
-          ? 'rgba(245, 158, 11, 0.12)'
-          : 'rgba(16, 185, 129, 0.12)';
+        const lineColor = displayProb >= 70 ? '#ef4444' : displayProb >= 40 ? '#f59e0b' : '#10b981';
+        const fillColor = displayProb >= 70
+          ? 'rgba(239, 68, 68, 0.18)'
+          : displayProb >= 40
+          ? 'rgba(245, 158, 11, 0.16)'
+          : 'rgba(16, 185, 129, 0.16)';
 
+        const isSingle = units.length === 1;
         riskChart = new Chart(ctx, {
-          type: 'line',
+          type: isSingle ? 'bar' : 'line',
           data: {
             labels: labels,
-            datasets: [
-              {
-                label: 'Scam Risk (%)',
-                data: probs.map(function(p) { return Number(p.toFixed(1)); }),
-                borderColor: lineColor,
-                backgroundColor: fillColor,
-                borderWidth: 2.5,
-                pointRadius: 4,
-                pointHoverRadius: 6,
-                pointBackgroundColor: lineColor,
-                tension: 0.25,
-                fill: true
-              },
-              {
-                label: 'High-Risk (70%)',
-                data: labels.map(function() { return 70; }),
-                borderColor: 'rgba(239, 68, 68, 0.45)',
-                borderDash: [5, 5],
-                borderWidth: 1.25,
-                pointRadius: 0
-              },
-              {
-                label: 'Caution (40%)',
-                data: labels.map(function() { return 40; }),
-                borderColor: 'rgba(245, 158, 11, 0.4)',
-                borderDash: [3, 4],
-                borderWidth: 1.25,
-                pointRadius: 0
-              }
-            ]
+            datasets: isSingle
+              ? [
+                  {
+                    label: 'Scam Risk (%)',
+                    data: [Number(probs[0].toFixed(1))],
+                    backgroundColor: fillColor,
+                    borderColor: lineColor,
+                    borderWidth: 2,
+                    borderRadius: 6,
+                    barThickness: 54
+                  }
+                ]
+              : [
+                  {
+                    label: 'Scam Risk (%)',
+                    data: probs.map(function(p) { return Number(p.toFixed(1)); }),
+                    borderColor: lineColor,
+                    backgroundColor: fillColor,
+                    borderWidth: 2.5,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: lineColor,
+                    tension: 0.25,
+                    fill: true
+                  },
+                  {
+                    label: 'High-Risk (70%)',
+                    data: labels.map(function() { return 70; }),
+                    borderColor: 'rgba(239, 68, 68, 0.45)',
+                    borderDash: [5, 5],
+                    borderWidth: 1.25,
+                    pointRadius: 0
+                  },
+                  {
+                    label: 'Caution (40%)',
+                    data: labels.map(function() { return 40; }),
+                    borderColor: 'rgba(245, 158, 11, 0.4)',
+                    borderDash: [3, 4],
+                    borderWidth: 1.25,
+                    pointRadius: 0
+                  }
+                ]
           },
           options: {
             responsive: true,
@@ -1297,14 +1576,14 @@
         });
       }
 
-      const rows = turns.map(function(text, i) {
+      const rows = units.map(function(text, i) {
         const p = probs[i];
         const cls = p >= 70 ? 'risk-danger' : p >= 40 ? 'risk-caution' : 'risk-safe';
         const barColor = p >= 70 ? '#ef4444' : p >= 40 ? '#f59e0b' : '#10b981';
         const widthPct = Math.max(4, Math.min(100, p));
         return (
           '<tr>' +
-            '<td class="mono" style="color: var(--muted);">T' + (i + 1) + '</td>' +
+            '<td class="mono" style="color: var(--muted);">' + (units.length === 1 ? 'M1' : 'T' + (i + 1)) + '</td>' +
             '<td>' + escapeHtml(text) + '</td>' +
             '<td class="mono" style="color: var(--text-secondary);">' + stepDrifts[i].toFixed(2) + '</td>' +
             '<td class="mono" style="color: var(--text-secondary);">' + cumDrifts[i].toFixed(2) + '</td>' +
