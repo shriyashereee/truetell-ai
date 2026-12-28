@@ -55,12 +55,12 @@
       font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
-    /* Sticky Modern Top Navbar */
+    /* Single-Row Sticky Navbar */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(6, 13, 27, 0.84);
+      background: rgba(6, 13, 27, 0.88);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
       border-bottom: 1px solid var(--border);
@@ -75,6 +75,25 @@
       align-items: center;
       justify-content: space-between;
       gap: 20px;
+    }
+
+    .load-bar {
+      height: 2px;
+      width: 100%;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .load-bar-fill {
+      height: 100%;
+      width: 8%;
+      background: var(--red);
+      transition: width 0.25s ease, opacity 0.4s ease;
+    }
+
+    .load-bar-fill.done {
+      width: 100%;
+      opacity: 0;
     }
 
     .brand {
@@ -107,7 +126,6 @@
       font-weight: 500;
     }
 
-    /* Segmented Center Navigation */
     .nav-links {
       display: flex;
       align-items: center;
@@ -141,11 +159,10 @@
       box-shadow: inset 0 0 0 1px var(--border-strong);
     }
 
-    /* Right Status & Repo */
     .topbar-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-shrink: 0;
     }
 
@@ -156,7 +173,7 @@
       font-family: "JetBrains Mono", monospace;
       font-size: 11.5px;
       color: var(--text-secondary);
-      padding: 5px 10px;
+      padding: 5px 11px;
       border-radius: 999px;
       background: rgba(16, 32, 61, 0.65);
       border: 1px solid var(--border);
@@ -205,7 +222,7 @@
       }
     }
 
-    /* Page Container */
+    /* Main Layout */
     .container {
       max-width: 1120px;
       margin: 0 auto;
@@ -215,14 +232,8 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    /* Compact Hero Intro */
     .page-header {
-      margin-bottom: 26px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
+      margin-bottom: 24px;
     }
 
     .eyebrow {
@@ -247,7 +258,37 @@
       margin-top: 6px;
       font-size: 14px;
       color: var(--muted);
-      max-width: 620px;
+      max-width: 640px;
+    }
+
+    /* Error Banner */
+    .error-banner {
+      display: none;
+      margin-bottom: 20px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--red-soft);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: #fecaca;
+      font-size: 13px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .error-banner.visible { display: flex; }
+
+    .retry-btn {
+      background: var(--red);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
     }
 
     /* Workspace Grid */
@@ -274,7 +315,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
     }
 
     .card-title {
@@ -299,7 +340,6 @@
       border: 1px solid var(--border);
     }
 
-    /* Presets */
     .preset-bar {
       display: flex;
       flex-wrap: wrap;
@@ -394,7 +434,12 @@
 
     .btn-primary:hover:not(:disabled) { background: var(--red-hover); }
     .btn-primary:active:not(:disabled) { transform: translateY(1px); }
-    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-primary:disabled {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: wait;
+    }
 
     /* Verdict Banner */
     .verdict {
@@ -429,7 +474,6 @@
       white-space: nowrap;
     }
 
-    /* Metrics Row */
     .metrics-row {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -532,7 +576,6 @@
     .risk-caution { background: var(--caution-bg); color: var(--caution); }
     .risk-danger { background: var(--red-soft); color: var(--red-text); }
 
-    /* Roadmap Cards */
     .roadmap-card { max-width: 720px; }
     .roadmap-list {
       list-style: none;
@@ -564,7 +607,6 @@
       flex-shrink: 0;
     }
 
-    /* Footer */
     footer {
       max-width: 1120px;
       margin: 0 auto;
@@ -619,17 +661,21 @@
         </a>
       </div>
     </div>
+    <div class="load-bar"><div class="load-bar-fill" id="loadBarFill"></div></div>
   </header>
 
   <main class="container">
+    <div class="error-banner" id="errorBanner">
+      <span id="errorMessage">Failed to initialize in-browser models.</span>
+      <button class="retry-btn" id="retryBtn" type="button">Retry</button>
+    </div>
+
     <!-- TAB 1: DRIFTGUARD -->
     <section id="driftguard" class="tab-panel active">
       <div class="page-header">
-        <div>
-          <div class="eyebrow">DriftGuard v3 · On-Device Inference</div>
-          <h1>Conversation Risk Analyzer</h1>
-          <p>Tracks semantic drift and social-engineering escalation turn by turn. Runs privately inside your browser with PyTorch-trained ONNX weights.</p>
-        </div>
+        <div class="eyebrow">DriftGuard v3 · On-Device Inference</div>
+        <h1>Conversation Risk Analyzer</h1>
+        <p>Tracks semantic drift and social-engineering escalation turn by turn. Runs privately inside your browser with PyTorch-trained ONNX weights.</p>
       </div>
 
       <div class="workspace">
@@ -650,7 +696,7 @@
 
           <div class="form-footer">
             <span class="hint">Evaluates up to the last 16 turns locally</span>
-            <button class="btn-primary" id="analyzeBtn" disabled>Analyze Conversation</button>
+            <button class="btn-primary" id="analyzeBtn" disabled>Loading AI Engine...</button>
           </div>
         </div>
 
@@ -662,8 +708,8 @@
 
           <div class="verdict" id="verdictBox">
             <div>
-              <div class="verdict-title" id="verdictTitle">Ready to scan</div>
-              <div class="verdict-desc" id="verdictDesc">Choose an example or paste a transcript, then click Analyze Conversation.</div>
+              <div class="verdict-title" id="verdictTitle">Loading AI engine...</div>
+              <div class="verdict-desc" id="verdictDesc">First load downloads the ~23 MB MiniLM encoder once, then caches it in your browser.</div>
             </div>
             <div class="verdict-score" id="verdictScore">--%</div>
           </div>
@@ -707,7 +753,7 @@
             </thead>
             <tbody id="turnList">
               <tr>
-                <td colspan="5" style="color: var(--muted);">Run an analysis above to inspect per-turn semantic drift and risk scores.</td>
+                <td colspan="5" style="color: var(--muted);">Waiting for models to initialize...</td>
               </tr>
             </tbody>
           </table>
@@ -718,11 +764,9 @@
     <!-- TAB 2: BENCHMARKS -->
     <section id="benchmarks" class="tab-panel">
       <div class="page-header">
-        <div>
-          <div class="eyebrow">Evaluation · Unseen Test Split</div>
-          <h1>Model Benchmarks & Calibration</h1>
-          <p>Evaluated on 1,909 unseen English conversations from <code>shaw/scambench-training</code> after stripping backend system prompts.</p>
-        </div>
+        <div class="eyebrow">Evaluation · Unseen Test Split</div>
+        <h1>Model Benchmarks & Calibration</h1>
+        <p>Evaluated on 1,909 unseen English conversations from <code>shaw/scambench-training</code> after stripping backend system prompts.</p>
       </div>
 
       <div class="card">
@@ -808,11 +852,9 @@
     <!-- TAB 3: VOICEPRINT -->
     <section id="voiceprint" class="tab-panel">
       <div class="page-header">
-        <div>
-          <div class="eyebrow">Stage 2 · In Development</div>
-          <h1>VoicePrint Radar</h1>
-          <p>Synthetic speech and voice-cloning detector coming next to TrueTellAI.</p>
-        </div>
+        <div class="eyebrow">Stage 2 · In Development</div>
+        <h1>VoicePrint Radar</h1>
+        <p>Synthetic speech and voice-cloning detector coming next to TrueTellAI.</p>
       </div>
       <div class="card roadmap-card">
         <h2 class="card-title">Planned Architecture</h2>
@@ -827,11 +869,9 @@
     <!-- TAB 4: CLOAKLENS -->
     <section id="cloaklens" class="tab-panel">
       <div class="page-header">
-        <div>
-          <div class="eyebrow">Stage 3 · Planned</div>
-          <h1>CloakLens</h1>
-          <p>Adversarial perturbation shield to help protect personal images against unauthorized AI scraping.</p>
-        </div>
+        <div class="eyebrow">Stage 3 · Planned</div>
+        <h1>CloakLens</h1>
+        <p>Adversarial perturbation shield to help protect personal images against unauthorized AI scraping.</p>
       </div>
       <div class="card roadmap-card">
         <h2 class="card-title">Planned Architecture</h2>
@@ -855,6 +895,10 @@
 
     const statusDot = document.getElementById('statusDot');
     const statusText = document.getElementById('statusText');
+    const loadBarFill = document.getElementById('loadBarFill');
+    const errorBanner = document.getElementById('errorBanner');
+    const errorMessage = document.getElementById('errorMessage');
+    const retryBtn = document.getElementById('retryBtn');
     const analyzeBtn = document.getElementById('analyzeBtn');
     const clearBtn = document.getElementById('clearBtn');
     const chatInput = document.getElementById('chatInput');
@@ -895,6 +939,8 @@
       ].join('\n')
     };
 
+    chatInput.value = PRESETS.scam;
+
     document.getElementById('presetScam').addEventListener('click', () => {
       chatInput.value = PRESETS.scam;
       if (extractor && driftSession) runAnalysis();
@@ -921,50 +967,86 @@
       });
     });
 
-    async function initModels() {
-      try {
-        statusText.textContent = 'Loading runtime (1/3)';
-        const ortMod = await import('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.mjs');
-        ort = ortMod.InferenceSession ? ortMod : ortMod.default;
-        ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
-        ort.env.wasm.numThreads = 1;
-        ort.env.wasm.proxy = false;
+    async function loadDriftGuard() {
+      const [ortMod, res] = await Promise.all([
+        import('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.mjs'),
+        fetch('./driftguard_v3.onnx')
+      ]);
+      if (!res.ok) throw new Error(`Could not fetch driftguard_v3.onnx (HTTP ${res.status})`);
+      ort = ortMod.InferenceSession ? ortMod : ortMod.default;
+      ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+      ort.env.wasm.numThreads = 1;
+      ort.env.wasm.proxy = false;
 
-        statusText.textContent = 'Loading model (2/3)';
-        const res = await fetch('./driftguard_v3.onnx');
-        if (!res.ok) throw new Error(`driftguard_v3.onnx HTTP ${res.status}`);
-        const modelBytes = new Uint8Array(await res.arrayBuffer());
-        driftSession = await ort.InferenceSession.create(modelBytes, {
-          executionProviders: ['wasm']
-        });
+      const modelBytes = new Uint8Array(await res.arrayBuffer());
+      driftSession = await ort.InferenceSession.create(modelBytes, {
+        executionProviders: ['wasm']
+      });
+    }
 
-        statusText.textContent = 'Loading encoder (3/3)';
-        const tf = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0/dist/transformers.web.min.js');
-        tf.env.allowLocalModels = false;
-        if (tf.env.backends?.onnx?.wasm) {
-          tf.env.backends.onnx.wasm.numThreads = 1;
-        }
-        extractor = await tf.pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
-          dtype: 'q8',
-          device: 'wasm',
-          progress_callback: (p) => {
-            if (p.status === 'progress' && typeof p.progress === 'number') {
-              statusText.textContent = `Encoder ${Math.round(p.progress)}%`;
-            }
+    async function loadEncoder(onProgress) {
+      const tf = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0');
+      tf.env.allowLocalModels = false;
+      tf.env.useBrowserCache = true;
+      if (tf.env.backends?.onnx?.wasm) {
+        tf.env.backends.onnx.wasm.numThreads = 1;
+      }
+
+      extractor = await tf.pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
+        dtype: 'q8',
+        device: 'wasm',
+        progress_callback: (p) => {
+          if (p.status === 'progress' && p.file && p.file.endsWith('.onnx') && typeof p.progress === 'number') {
+            onProgress(Math.round(p.progress));
           }
-        });
-
-        statusDot.classList.add('ready');
-        statusText.textContent = 'Engine Ready';
-        analyzeBtn.disabled = false;
-
-        if (!chatInput.value.trim()) {
-          chatInput.value = PRESETS.scam;
         }
+      });
+    }
+
+    async function initModels() {
+      errorBanner.classList.remove('visible');
+      statusDot.classList.remove('ready', 'error');
+      loadBarFill.classList.remove('done');
+      loadBarFill.style.width = '10%';
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = 'Loading AI Engine...';
+
+      const start = performance.now();
+      let currentLabel = 'Loading models';
+      const timer = setInterval(() => {
+        const secs = Math.floor((performance.now() - start) / 1000);
+        statusText.textContent = `${currentLabel} (${secs}s)`;
+      }, 500);
+
+      try {
+        await Promise.all([
+          loadDriftGuard(),
+          loadEncoder((pct) => {
+            currentLabel = `Encoder ${pct}%`;
+            loadBarFill.style.width = `${Math.max(12, pct)}%`;
+            analyzeBtn.textContent = `Loading Encoder (${pct}%)...`;
+            verdictTitle.textContent = `Downloading AI encoder (${pct}%)`;
+          })
+        ]);
+
+        clearInterval(timer);
+        const totalSecs = ((performance.now() - start) / 1000).toFixed(1);
+        loadBarFill.classList.add('done');
+        statusDot.classList.add('ready');
+        statusText.textContent = `Ready · ${totalSecs}s`;
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = 'Analyze Conversation';
+
+        await runAnalysis();
       } catch (err) {
-        console.error(err);
+        clearInterval(timer);
+        console.error('Model init failed:', err);
+        loadBarFill.style.width = '0%';
         statusDot.classList.add('error');
-        statusText.textContent = `Error: ${err?.message || 'load failed'}`;
+        statusText.textContent = 'Load Error';
+        errorMessage.textContent = `Model load failed: ${err?.message || err}`;
+        errorBanner.classList.add('visible');
+        analyzeBtn.textContent = 'Engine Unavailable';
       }
     }
 
@@ -1001,6 +1083,7 @@
     }
 
     async function runAnalysis() {
+      if (!extractor || !driftSession) return;
       const turns = parseTurns(chatInput.value);
       if (turns.length === 0) return;
 
@@ -1041,8 +1124,9 @@
 
         renderResults(turns, probs, stepDrifts, cumDrifts);
       } catch (err) {
-        console.error(err);
-        alert('Analysis error: ' + err.message);
+        console.error('Inference error:', err);
+        errorMessage.textContent = `Analysis error: ${err?.message || err}`;
+        errorBanner.classList.add('visible');
       } finally {
         analyzeBtn.disabled = false;
         analyzeBtn.textContent = 'Analyze Conversation';
@@ -1168,6 +1252,7 @@
     }
 
     analyzeBtn.addEventListener('click', runAnalysis);
+    retryBtn.addEventListener('click', initModels);
     initModels();
   </script>
 </body>
