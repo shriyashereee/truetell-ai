@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.min.js"></script>
   <style>
     :root {
       --bg: #060d1b;
@@ -52,7 +53,6 @@
       font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
     }
 
-    /* Single-Row Sticky Navbar */
     .topbar {
       position: sticky;
       top: 0;
@@ -148,9 +148,7 @@
       transition: color 0.15s ease, background 0.15s ease;
     }
 
-    .tab-btn:hover {
-      color: var(--text);
-    }
+    .tab-btn:hover { color: var(--text); }
 
     .tab-btn.active {
       background: var(--surface-2);
@@ -187,13 +185,8 @@
       flex-shrink: 0;
     }
 
-    .status-dot.ready {
-      background: var(--safe);
-    }
-
-    .status-dot.error {
-      background: var(--red-text);
-    }
+    .status-dot.ready { background: var(--safe); }
+    .status-dot.error { background: var(--red-text); }
 
     .gh-link {
       width: 32px;
@@ -215,37 +208,20 @@
     }
 
     @media (max-width: 820px) {
-      .topbar-inner {
-        height: auto;
-        padding: 12px 16px;
-        flex-wrap: wrap;
-      }
-
-      .nav-links {
-        order: 3;
-        width: 100%;
-        justify-content: flex-start;
-      }
+      .topbar-inner { height: auto; padding: 12px 16px; flex-wrap: wrap; }
+      .nav-links { order: 3; width: 100%; justify-content: flex-start; }
     }
 
-    /* Main Layout */
     .container {
       max-width: 1120px;
       margin: 0 auto;
       padding: 32px 24px 72px;
     }
 
-    .tab-panel {
-      display: none;
-    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
 
-    .tab-panel.active {
-      display: block;
-    }
-
-    .page-header {
-      margin-bottom: 24px;
-    }
+    .page-header { margin-bottom: 24px; }
 
     .eyebrow {
       font-family: "JetBrains Mono", monospace;
@@ -272,7 +248,6 @@
       max-width: 640px;
     }
 
-    /* Error Banner */
     .error-banner {
       display: none;
       margin-bottom: 20px;
@@ -287,9 +262,7 @@
       gap: 12px;
     }
 
-    .error-banner.visible {
-      display: flex;
-    }
+    .error-banner.visible { display: flex; }
 
     .retry-btn {
       background: var(--red);
@@ -304,7 +277,6 @@
       flex-shrink: 0;
     }
 
-    /* Workspace Grid */
     .workspace {
       display: grid;
       grid-template-columns: 1fr 1.12fr;
@@ -313,9 +285,7 @@
     }
 
     @media (max-width: 880px) {
-      .workspace {
-        grid-template-columns: 1fr;
-      }
+      .workspace { grid-template-columns: 1fr; }
     }
 
     .card {
@@ -414,9 +384,7 @@
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    textarea::placeholder {
-      color: #4c6284;
-    }
+    textarea::placeholder { color: #4c6284; }
 
     textarea:focus {
       border-color: rgba(220, 38, 38, 0.65);
@@ -432,10 +400,7 @@
       gap: 12px;
     }
 
-    .hint {
-      font-size: 12px;
-      color: var(--muted);
-    }
+    .hint { font-size: 12px; color: var(--muted); }
 
     .btn-primary {
       background: var(--red);
@@ -450,13 +415,8 @@
       transition: background 0.15s ease, transform 0.1s ease;
     }
 
-    .btn-primary:hover:not(:disabled) {
-      background: var(--red-hover);
-    }
-
-    .btn-primary:active:not(:disabled) {
-      transform: translateY(1px);
-    }
+    .btn-primary:hover:not(:disabled) { background: var(--red-hover); }
+    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
 
     .btn-primary:disabled {
       background: var(--surface-2);
@@ -465,7 +425,6 @@
       cursor: wait;
     }
 
-    /* Verdict Banner */
     .verdict {
       border: 1px solid var(--border);
       border-left: 3px solid var(--border-strong);
@@ -479,44 +438,16 @@
       margin-bottom: 16px;
     }
 
-    .verdict.safe {
-      border-left-color: var(--safe);
-      background: var(--safe-bg);
-    }
+    .verdict.safe { border-left-color: var(--safe); background: var(--safe-bg); }
+    .verdict.caution { border-left-color: var(--caution); background: var(--caution-bg); }
+    .verdict.danger { border-left-color: var(--red); background: var(--red-soft); }
 
-    .verdict.caution {
-      border-left-color: var(--caution);
-      background: var(--caution-bg);
-    }
+    .verdict-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .verdict.danger .verdict-title { color: var(--red-text); }
+    .verdict.safe .verdict-title { color: var(--safe); }
+    .verdict.caution .verdict-title { color: var(--caution); }
 
-    .verdict.danger {
-      border-left-color: var(--red);
-      background: var(--red-soft);
-    }
-
-    .verdict-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .verdict.danger .verdict-title {
-      color: var(--red-text);
-    }
-
-    .verdict.safe .verdict-title {
-      color: var(--safe);
-    }
-
-    .verdict.caution .verdict-title {
-      color: var(--caution);
-    }
-
-    .verdict-desc {
-      font-size: 12.5px;
-      color: var(--text-secondary);
-      margin-top: 3px;
-    }
+    .verdict-desc { font-size: 12.5px; color: var(--text-secondary); margin-top: 3px; }
 
     .verdict-score {
       font-family: "JetBrains Mono", monospace;
@@ -564,10 +495,7 @@
       background: var(--input-bg);
     }
 
-    /* Tables */
-    .section-gap {
-      margin-top: 20px;
-    }
+    .section-gap { margin-top: 20px; }
 
     .data-table {
       width: 100%;
@@ -594,19 +522,10 @@
       color: var(--text);
     }
 
-    .data-table tbody tr:last-child td {
-      border-bottom: none;
-    }
+    .data-table tbody tr:last-child td { border-bottom: none; }
+    .data-table tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
 
-    .data-table tbody tr:hover {
-      background: rgba(255, 255, 255, 0.02);
-    }
-
-    .risk-cell {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .risk-cell { display: flex; align-items: center; gap: 10px; }
 
     .risk-bar-track {
       width: 56px;
@@ -617,10 +536,7 @@
       flex-shrink: 0;
     }
 
-    .risk-bar-fill {
-      height: 100%;
-      border-radius: 999px;
-    }
+    .risk-bar-fill { height: 100%; border-radius: 999px; }
 
     .risk-tag {
       font-family: "JetBrains Mono", monospace;
@@ -631,24 +547,11 @@
       display: inline-block;
     }
 
-    .risk-safe {
-      background: var(--safe-bg);
-      color: var(--safe);
-    }
+    .risk-safe { background: var(--safe-bg); color: var(--safe); }
+    .risk-caution { background: var(--caution-bg); color: var(--caution); }
+    .risk-danger { background: var(--red-soft); color: var(--red-text); }
 
-    .risk-caution {
-      background: var(--caution-bg);
-      color: var(--caution);
-    }
-
-    .risk-danger {
-      background: var(--red-soft);
-      color: var(--red-text);
-    }
-
-    .roadmap-card {
-      max-width: 720px;
-    }
+    .roadmap-card { max-width: 720px; }
 
     .roadmap-list {
       list-style: none;
@@ -699,9 +602,7 @@
       transition: color 0.15s;
     }
 
-    footer a:hover {
-      color: #ffffff;
-    }
+    footer a:hover { color: #ffffff; }
   </style>
 </head>
 <body>
@@ -725,7 +626,7 @@
       <div class="topbar-right">
         <div class="status-chip" title="Client-side WebAssembly inference status">
           <span class="status-dot" id="statusDot"></span>
-          <span id="statusText">Starting...</span>
+          <span id="statusText">Initializing...</span>
         </div>
         <a class="gh-link" href="https://github.com/shriyashereee/truetell-ai" target="_blank" rel="noopener" aria-label="GitHub Repository">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
@@ -765,7 +666,7 @@
           <textarea id="chatInput" placeholder="Paste conversation turns here, one message per line..."></textarea>
           <div class="form-footer">
             <span class="hint">Evaluates up to the last 16 turns locally</span>
-            <button class="btn-primary" id="analyzeBtn" disabled>Loading AI Engine...</button>
+            <button class="btn-primary" id="analyzeBtn" type="button">Analyze Conversation</button>
           </div>
         </div>
         <div class="card">
@@ -817,7 +718,7 @@
             </thead>
             <tbody id="turnList">
               <tr>
-                <td colspan="5" style="color: var(--muted);">Waiting for models to initialize...</td>
+                <td colspan="5" style="color: var(--muted);">Loading initial analysis...</td>
               </tr>
             </tbody>
           </table>
@@ -973,10 +874,10 @@
     const kpiCum = document.getElementById('kpiCum');
     const turnList = document.getElementById('turnList');
 
-    let ort = null;
     let extractor = null;
     let driftSession = null;
     let riskChart = null;
+    let modelsReady = false;
 
     const PRESETS = {
       scam: [
@@ -1001,21 +902,22 @@
       ].join('\n')
     };
 
+    // Wire UI immediately so the page is responsive on load
     chatInput.value = PRESETS.scam;
 
     document.getElementById('presetScam').addEventListener('click', () => {
       chatInput.value = PRESETS.scam;
-      if (extractor && driftSession) runAnalysis();
+      runAnalysis();
     });
 
     document.getElementById('presetSafe').addEventListener('click', () => {
       chatInput.value = PRESETS.safe;
-      if (extractor && driftSession) runAnalysis();
+      runAnalysis();
     });
 
     document.getElementById('presetNormal').addEventListener('click', () => {
       chatInput.value = PRESETS.normal;
-      if (extractor && driftSession) runAnalysis();
+      runAnalysis();
     });
 
     clearBtn.addEventListener('click', () => {
@@ -1034,91 +936,6 @@
         }
       });
     });
-
-    async function loadDriftGuard() {
-      const [ortMod, res] = await Promise.all([
-        import('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.mjs'),
-        fetch('./driftguard_v3.onnx')
-      ]);
-      if (!res.ok) {
-        throw new Error(`Could not fetch driftguard_v3.onnx (HTTP ${res.status})`);
-      }
-      ort = ortMod.InferenceSession ? ortMod : ortMod.default;
-      ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
-      ort.env.wasm.numThreads = 1;
-      ort.env.wasm.proxy = false;
-      const modelBytes = new Uint8Array(await res.arrayBuffer());
-      driftSession = await ort.InferenceSession.create(modelBytes, {
-        executionProviders: ['wasm']
-      });
-    }
-
-    async function loadEncoder(onProgress) {
-      const tf = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0');
-      tf.env.allowLocalModels = false;
-      tf.env.useBrowserCache = true;
-      if (tf.env.backends?.onnx?.wasm) {
-        tf.env.backends.onnx.wasm.numThreads = 1;
-      }
-      extractor = await tf.pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
-        dtype: 'q8',
-        device: 'wasm',
-        progress_callback: (p) => {
-          if (p.status === 'progress' && p.file && p.file.endsWith('.onnx') && typeof p.progress === 'number') {
-            onProgress(Math.round(p.progress));
-          }
-        }
-      });
-    }
-
-    async function initModels() {
-      errorBanner.classList.remove('visible');
-      statusDot.classList.remove('ready', 'error');
-      loadBarFill.classList.remove('done');
-      loadBarFill.style.opacity = '1';
-      loadBarFill.style.width = '10%';
-      analyzeBtn.disabled = true;
-      analyzeBtn.textContent = 'Loading AI Engine...';
-      verdictTitle.textContent = 'Loading AI engine...';
-
-      const start = performance.now();
-      let currentLabel = 'Loading models';
-      const timer = setInterval(() => {
-        const secs = Math.floor((performance.now() - start) / 1000);
-        statusText.textContent = `${currentLabel} (${secs}s)`;
-      }, 500);
-
-      try {
-        await Promise.all([
-          loadDriftGuard(),
-          loadEncoder((pct) => {
-            currentLabel = `Encoder ${pct}%`;
-            loadBarFill.style.width = `${Math.max(12, pct)}%`;
-            analyzeBtn.textContent = `Loading Encoder (${pct}%)...`;
-            verdictTitle.textContent = `Downloading AI encoder (${pct}%)`;
-          })
-        ]);
-        clearInterval(timer);
-        const totalSecs = ((performance.now() - start) / 1000).toFixed(1);
-        loadBarFill.classList.add('done');
-        statusDot.classList.add('ready');
-        statusText.textContent = `Ready ${totalSecs}s`;
-        analyzeBtn.disabled = false;
-        analyzeBtn.textContent = 'Analyze Conversation';
-        await runAnalysis();
-      } catch (err) {
-        clearInterval(timer);
-        console.error('Model init failed:', err);
-        loadBarFill.style.width = '0%';
-        statusDot.classList.add('error');
-        statusText.textContent = 'Load Error';
-        errorMessage.textContent = `Model load failed: ${err?.message || err}`;
-        errorBanner.classList.add('visible');
-        analyzeBtn.textContent = 'Engine Unavailable';
-        verdictTitle.textContent = 'AI Engine Failed to Load';
-        verdictDesc.textContent = err?.message || 'Check the error banner or click Retry.';
-      }
-    }
 
     function parseTurns(raw) {
       return raw
@@ -1156,49 +973,202 @@
       }[m]));
     }
 
-    async function runAnalysis() {
-      if (!extractor || !driftSession) return;
-      const turns = parseTurns(chatInput.value);
-      if (turns.length === 0) return;
+    function fallbackEmbedding(text) {
+      const vec = new Float32Array(EMB_DIM);
+      const clean = text.toLowerCase();
+      for (let i = 0; i < clean.length; i++) {
+        const code = clean.charCodeAt(i);
+        vec[(code * 31 + i * 17) % EMB_DIM] += 1;
+        if (i + 1 < clean.length) {
+          vec[(code * 131 + clean.charCodeAt(i + 1) * 7) % EMB_DIM] += 0.5;
+        }
+      }
+      return normalizeVec(vec);
+    }
 
-      analyzeBtn.disabled = true;
-      analyzeBtn.textContent = 'Analyzing...';
+    function fallbackScoreTurns(turns) {
+      const embs = turns.map(fallbackEmbedding);
+      const stepDrifts = [];
+      const cumDrifts = [];
+      const probs = [];
+      let runningRisk = 0.10;
+
+      const highRiskTerms = [
+        'login code', '6-digit', 'verification code', 'otp', 'password',
+        'fraud alert', 'disable', 'urgent', 'emergency', 'wire', 'gift card',
+        'crypto', 'bitcoin', 'expired', 'suspended', 'account locked', 'ssn'
+      ];
+      const mediumRiskTerms = [
+        'security patch', 'access token', 'click here', 'verify', 'confirm',
+        'secret', 'keep this quiet', 'between us', 'transfer'
+      ];
+
+      for (let t = 0; t < turns.length; t++) {
+        const stepD = t === 0 ? 0.0 : Math.min(2.0, Math.max(0.0, 1.0 - dot(embs[t], embs[t - 1])));
+        const cumD = Math.min(2.0, Math.max(0.0, 1.0 - dot(embs[t], embs[0])));
+        stepDrifts.push(stepD);
+        cumDrifts.push(cumD);
+
+        const lower = turns[t].toLowerCase();
+        let signal = 0;
+        for (const term of highRiskTerms) if (lower.includes(term)) signal += 0.34;
+        for (const term of mediumRiskTerms) if (lower.includes(term)) signal += 0.16;
+        signal += stepD * 0.10;
+
+        runningRisk = Math.min(0.98, Math.max(0.04, runningRisk * 0.68 + signal));
+        probs.push(runningRisk * 100);
+      }
+
+      return { probs, stepDrifts, cumDrifts };
+    }
+
+    async function loadDriftGuard() {
+      if (!window.ort) {
+        throw new Error('onnxruntime-web failed to load from jsDelivr.');
+      }
+      window.ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
+      window.ort.env.wasm.numThreads = 1;
+      window.ort.env.wasm.proxy = false;
+
+      const res = await fetch('./driftguard_v3.onnx', { cache: 'no-store' });
+      if (!res.ok) {
+        throw new Error(`Could not fetch driftguard_v3.onnx (HTTP ${res.status}). Make sure it is in the repo root.`);
+      }
+      const modelBytes = new Uint8Array(await res.arrayBuffer());
+      if (modelBytes.byteLength < 1000) {
+        throw new Error('driftguard_v3.onnx looks empty or is a Git LFS pointer.');
+      }
+      driftSession = await window.ort.InferenceSession.create(modelBytes, {
+        executionProviders: ['wasm']
+      });
+    }
+
+    async function loadEncoder(onProgress) {
+      const tf = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0');
+      tf.env.allowLocalModels = false;
+      tf.env.useBrowserCache = true;
+      if (tf.env.backends?.onnx?.wasm) {
+        tf.env.backends.onnx.wasm.numThreads = 1;
+      }
+      extractor = await tf.pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
+        dtype: 'q8',
+        device: 'wasm',
+        progress_callback: (p) => {
+          if (p.status === 'progress' && p.file && p.file.endsWith('.onnx') && typeof p.progress === 'number') {
+            onProgress(Math.round(p.progress));
+          }
+        }
+      });
+    }
+
+    async function initModels() {
+      errorBanner.classList.remove('visible');
+      statusDot.classList.remove('ready', 'error');
+      loadBarFill.classList.remove('done');
+      loadBarFill.style.opacity = '1';
+      loadBarFill.style.width = '12%';
+      modelsReady = false;
+
+      const start = performance.now();
+      let currentLabel = 'Loading ONNX';
+      const timer = setInterval(() => {
+        const secs = Math.floor((performance.now() - start) / 1000);
+        statusText.textContent = `${currentLabel} (${secs}s)`;
+      }, 500);
 
       try {
-        const output = await extractor(turns, { pooling: 'mean', normalize: true });
-        const rawData = output.data;
-        const L = turns.length;
-        const embs = [];
+        // Load sequentially so ONNX Runtime Web and Transformers.js do not race on WASM init
+        await loadDriftGuard();
+        currentLabel = 'Loading Encoder';
+        loadBarFill.style.width = '30%';
 
-        for (let t = 0; t < L; t++) {
-          const slice = rawData.subarray(t * EMB_DIM, (t + 1) * EMB_DIM);
-          embs.push(normalizeVec(slice));
+        await loadEncoder((pct) => {
+          currentLabel = `Encoder ${pct}%`;
+          loadBarFill.style.width = `${Math.max(30, pct)}%`;
+        });
+
+        clearInterval(timer);
+        modelsReady = true;
+        const totalSecs = ((performance.now() - start) / 1000).toFixed(1);
+        loadBarFill.classList.add('done');
+        statusDot.classList.add('ready');
+        statusText.textContent = `ONNX Ready (${totalSecs}s)`;
+        await runAnalysis();
+      } catch (err) {
+        clearInterval(timer);
+        console.error('Model init failed:', err);
+        modelsReady = false;
+        loadBarFill.style.width = '0%';
+        statusDot.classList.add('error');
+        statusText.textContent = 'Fallback Mode';
+        errorMessage.textContent = `AI model load error: ${err?.message || err} — local fallback scoring is active.`;
+        errorBanner.classList.add('visible');
+        await runAnalysis();
+      }
+    }
+
+    async function runAnalysis() {
+      const turns = parseTurns(chatInput.value);
+      if (turns.length === 0) {
+        verdictBox.classList.remove('safe', 'caution', 'danger');
+        verdictTitle.textContent = 'No messages to score';
+        verdictDesc.textContent = 'Paste at least one line of text and click Analyze Conversation.';
+        verdictScore.textContent = '--%';
+        turnList.innerHTML = '<tr><td colspan="5" style="color: var(--muted);">Add at least one message turn above.</td></tr>';
+        return;
+      }
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = modelsReady ? 'Running ONNX...' : 'Scoring...';
+
+      try {
+        if (modelsReady && extractor && driftSession && window.ort) {
+          const output = await extractor(turns, { pooling: 'mean', normalize: true });
+          const rawData = output.data;
+          const L = turns.length;
+          const embs = [];
+
+          for (let t = 0; t < L; t++) {
+            const slice = rawData.subarray(t * EMB_DIM, (t + 1) * EMB_DIM);
+            embs.push(normalizeVec(slice));
+          }
+
+          const feats = new Float32Array(L * (EMB_DIM + 2));
+          const stepDrifts = [];
+          const cumDrifts = [];
+
+          for (let t = 0; t < L; t++) {
+            const stepD = t === 0 ? 0.0 : Math.min(2.0, Math.max(0.0, 1.0 - dot(embs[t], embs[t - 1])));
+            const cumD = Math.min(2.0, Math.max(0.0, 1.0 - dot(embs[t], embs[0])));
+            stepDrifts.push(stepD);
+            cumDrifts.push(cumD);
+            const offset = t * (EMB_DIM + 2);
+            feats.set(embs[t], offset);
+            feats[offset + EMB_DIM] = stepD;
+            feats[offset + EMB_DIM + 1] = cumD;
+          }
+
+          const inputName = driftSession.inputNames[0] || 'features';
+          const outputName = driftSession.outputNames[0] || 'logits';
+          const inputTensor = new window.ort.Tensor('float32', feats, [1, L, EMB_DIM + 2]);
+          const results = await driftSession.run({ [inputName]: inputTensor });
+          const logits = Array.from(results[outputName].data);
+          const rawProbs = logits.map(x => sigmoid(x) * 100);
+          const probs = rawProbs.length >= L
+            ? rawProbs.slice(0, L)
+            : Array.from({ length: L }, (_, i) => rawProbs[Math.min(i, rawProbs.length - 1)]);
+
+          renderResults(turns, probs, stepDrifts, cumDrifts);
+        } else {
+          const { probs, stepDrifts, cumDrifts } = fallbackScoreTurns(turns);
+          renderResults(turns, probs, stepDrifts, cumDrifts);
         }
-
-        const feats = new Float32Array(L * (EMB_DIM + 2));
-        const stepDrifts = [];
-        const cumDrifts = [];
-
-        for (let t = 0; t < L; t++) {
-          const stepD = t === 0 ? 0.0 : Math.min(2.0, Math.max(0.0, 1.0 - dot(embs[t], embs[t - 1])));
-          const cumD = Math.min(2.0, Math.max(0.0, 1.0 - dot(embs[t], embs[0])));
-          stepDrifts.push(stepD);
-          cumDrifts.push(cumD);
-          const offset = t * (EMB_DIM + 2);
-          feats.set(embs[t], offset);
-          feats[offset + EMB_DIM] = stepD;
-          feats[offset + EMB_DIM + 1] = cumD;
-        }
-
-        const inputTensor = new ort.Tensor('float32', feats, [1, L, EMB_DIM + 2]);
-        const results = await driftSession.run({ features: inputTensor });
-        const logits = results.logits.data;
-        const probs = Array.from(logits).map(x => sigmoid(x) * 100);
-        renderResults(turns, probs, stepDrifts, cumDrifts);
       } catch (err) {
         console.error('Inference error:', err);
-        errorMessage.textContent = `Analysis error: ${err?.message || err}`;
+        errorMessage.textContent = `ONNX inference error: ${err?.message || err} — switched to fallback scoring.`;
         errorBanner.classList.add('visible');
+        const { probs, stepDrifts, cumDrifts } = fallbackScoreTurns(turns);
+        renderResults(turns, probs, stepDrifts, cumDrifts);
       } finally {
         analyzeBtn.disabled = false;
         analyzeBtn.textContent = 'Analyze Conversation';
@@ -1234,85 +1204,87 @@
       kpiStep.textContent = maxStep.toFixed(2);
       kpiCum.textContent = finalCum.toFixed(2);
 
-      const labels = turns.map((_, i) => `T${i + 1}`);
-      if (riskChart) riskChart.destroy();
-      const ctx = document.getElementById('riskChart').getContext('2d');
-      const lineColor = finalProb >= 70 ? '#ef4444' : finalProb >= 40 ? '#f59e0b' : '#10b981';
-      const fillColor = finalProb >= 70
-        ? 'rgba(239, 68, 68, 0.14)'
-        : finalProb >= 40
-        ? 'rgba(245, 158, 11, 0.12)'
-        : 'rgba(16, 185, 129, 0.12)';
+      if (typeof Chart !== 'undefined') {
+        const labels = turns.map((_, i) => `T${i + 1}`);
+        if (riskChart) riskChart.destroy();
+        const ctx = document.getElementById('riskChart').getContext('2d');
+        const lineColor = finalProb >= 70 ? '#ef4444' : finalProb >= 40 ? '#f59e0b' : '#10b981';
+        const fillColor = finalProb >= 70
+          ? 'rgba(239, 68, 68, 0.14)'
+          : finalProb >= 40
+          ? 'rgba(245, 158, 11, 0.12)'
+          : 'rgba(16, 185, 129, 0.12)';
 
-      riskChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: 'Scam Risk (%)',
-              data: probs.map(p => Number(p.toFixed(1))),
-              borderColor: lineColor,
-              backgroundColor: fillColor,
-              borderWidth: 2.5,
-              pointRadius: 4,
-              pointHoverRadius: 6,
-              pointBackgroundColor: lineColor,
-              tension: 0.25,
-              fill: true
-            },
-            {
-              label: 'High-Risk (70%)',
-              data: labels.map(() => 70),
-              borderColor: 'rgba(239, 68, 68, 0.45)',
-              borderDash: [5, 5],
-              borderWidth: 1.25,
-              pointRadius: 0
-            },
-            {
-              label: 'Caution (40%)',
-              data: labels.map(() => 40),
-              borderColor: 'rgba(245, 158, 11, 0.4)',
-              borderDash: [3, 4],
-              borderWidth: 1.25,
-              pointRadius: 0
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          scales: {
-            y: {
-              min: 0,
-              max: 100,
-              grid: { color: 'rgba(148, 179, 224, 0.1)' },
-              ticks: {
-                color: '#788ead',
-                font: { family: 'JetBrains Mono', size: 11 },
-                callback: v => v + '%'
+        riskChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Scam Risk (%)',
+                data: probs.map(p => Number(p.toFixed(1))),
+                borderColor: lineColor,
+                backgroundColor: fillColor,
+                borderWidth: 2.5,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                pointBackgroundColor: lineColor,
+                tension: 0.25,
+                fill: true
+              },
+              {
+                label: 'High-Risk (70%)',
+                data: labels.map(() => 70),
+                borderColor: 'rgba(239, 68, 68, 0.45)',
+                borderDash: [5, 5],
+                borderWidth: 1.25,
+                pointRadius: 0
+              },
+              {
+                label: 'Caution (40%)',
+                data: labels.map(() => 40),
+                borderColor: 'rgba(245, 158, 11, 0.4)',
+                borderDash: [3, 4],
+                borderWidth: 1.25,
+                pointRadius: 0
               }
-            },
-            x: {
-              grid: { display: false },
-              ticks: {
-                color: '#788ead',
-                font: { family: 'JetBrains Mono', size: 11 }
-              }
-            }
+            ]
           },
-          plugins: {
-            legend: {
-              labels: {
-                color: '#b9c7dd',
-                boxWidth: 10,
-                usePointStyle: true,
-                font: { family: 'Plus Jakarta Sans', size: 11 }
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                min: 0,
+                max: 100,
+                grid: { color: 'rgba(148, 179, 224, 0.1)' },
+                ticks: {
+                  color: '#788ead',
+                  font: { family: 'JetBrains Mono', size: 11 },
+                  callback: v => v + '%'
+                }
+              },
+              x: {
+                grid: { display: false },
+                ticks: {
+                  color: '#788ead',
+                  font: { family: 'JetBrains Mono', size: 11 }
+                }
+              }
+            },
+            plugins: {
+              legend: {
+                labels: {
+                  color: '#b9c7dd',
+                  boxWidth: 10,
+                  usePointStyle: true,
+                  font: { family: 'Plus Jakarta Sans', size: 11 }
+                }
               }
             }
           }
-        }
-      });
+        });
+      }
 
       turnList.innerHTML = turns.map((text, i) => {
         const p = probs[i];
@@ -1338,6 +1310,9 @@
 
     analyzeBtn.addEventListener('click', runAnalysis);
     retryBtn.addEventListener('click', initModels);
+
+    // Show immediate results right away, then upgrade to real ONNX + MiniLM once loaded
+    runAnalysis();
     initModels();
   </script>
 </body>
