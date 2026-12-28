@@ -1030,10 +1030,16 @@
                 <td>Deployed single-turn ONNX model (~350 KB); 0.89% Safe FPR at &ge;70% on emails, texts &amp; summaries</td>
               </tr>
               <tr>
-                <td><strong>VoicePrint Radar v1 (2D Mel-CNN + Grad-CAM)</strong></td>
-                <td class="mono"><strong>98.79%</strong></td>
-                <td class="mono"><strong>0.9997</strong></td>
-                <td>Deployed audio ONNX model (~650 KB); 100% recall on ElevenLabs, Hume AI, Kokoro, Luvvoice &amp; Polly (2.15% Real FPR at &ge;70%)</td>
+                <td>VoicePrint Radar v1 (Baseline 2D Mel-CNN)</td>
+                <td class="mono">98.79%</td>
+                <td class="mono">0.9997</td>
+                <td>2.15% Real FPR on test split, but overfit to 14 YouTube speakers on live laptop mics</td>
+              </tr>
+              <tr>
+                <td><strong>VoicePrint Radar v2 (Mic-robust 2D Mel-CNN + Grad-CAM)</strong></td>
+                <td class="mono"><strong>96.17%</strong></td>
+                <td class="mono"><strong>0.9923</strong></td>
+                <td>Deployed audio ONNX model (~650 KB); added 700 LibriSpeech home-mic clips + room/mic augs; 0.61% Real FPR at &ge;70% (100% on home mics)</td>
               </tr>
               <tr>
                 <td>Latent-variable ablation (no <code>verified_admin=true</code>)</td>
@@ -1083,7 +1089,7 @@
 
     <section id="voiceprint" class="tab-panel">
       <div class="page-header">
-        <div class="eyebrow">VoicePrint Radar v1 &middot; On-Device 2D CNN + Grad-CAM</div>
+        <div class="eyebrow">VoicePrint Radar v2 &middot; On-Device 2D CNN + Grad-CAM</div>
         <h1>AI Voice &amp; Deepfake Audio Detector</h1>
         <p>Upload a voice memo or record from your microphone. Runs a PyTorch-trained 2D CNN on 64-bin log-Mel spectrograms inside your browser and highlights suspicious frequency bands with Grad-CAM.</p>
       </div>
@@ -1117,7 +1123,7 @@
             </button>
             <button class="btn-primary" id="vpAnalyzeBtn" type="button" disabled>Analyze Voice</button>
           </div>
-          <p class="vp-note" id="vpHint">Trained on real human speech vs. ElevenLabs, Hume AI, Kokoro, Luvvoice, and Amazon Polly (98.79% test accuracy, 0.9997 ROC-AUC).</p>
+          <p class="vp-note" id="vpHint">Mic capture records raw uncompressed PCM WAV (browser denoising disabled). On Mac, make sure the orange menu-bar Mic Mode is set to <strong>Standard</strong>, not Voice Isolation.</p>
         </div>
 
         <div class="card">
@@ -1643,7 +1649,7 @@
         voicePrintSession = await window.ort.InferenceSession.create(modelBytes, {
           executionProviders: ['wasm']
         });
-        if (vpBadge) vpBadge.textContent = 'VoicePrint v1 ONNX Ready';
+        if (vpBadge) vpBadge.textContent = 'VoicePrint v2 ONNX Ready';
       } catch (err) {
         console.warn('Could not load voiceprint_v1.onnx:', err);
         voicePrintSession = null;
@@ -2110,9 +2116,13 @@
     let vpCurrentObjectUrl = null;
     let vpLastLogMel = null;
     let vpLastCamUp = null;
-    let vpMediaRecorder = null;
+    let vpIsRecording = false;
+    let vpRecordStream = null;
+    let vpRecordCtx = null;
+    let vpRecordNode = null;
     let vpRecordTimer = null;
-    let vpRecordChunks = [];
+    let vpPcmChunks = [];
+    let vpRecordSr = 48000;
 
     function vpHzToMel(hz) {
       return 2595.0 * Math.log10(1.0 + hz / 700.0);
@@ -2215,24 +2225,58 @@
       return power;
     }
 
-    function vpComputeLogMel(wav16k) {
+    function vpTrimSilence(wav16k) {
+      const frameLen = 320;
+      const padSamples = 1600;
       let peak = 0.0;
       for (let i = 0; i < wav16k.length; i++) {
         const a = Math.abs(wav16k[i]);
         if (a > peak) peak = a;
       }
+      if (peak < 1e-5 || wav16k.length <= frameLen) return wav16k;
+
+      const thresh = peak * 0.05;
+      const nFrames = Math.floor(wav16k.length / frameLen);
+      let firstActive = -1;
+      let lastActive = -1;
+      for (let f = 0; f < nFrames; f++) {
+        let fMax = 0.0;
+        const base = f * frameLen;
+        for (let k = 0; k < frameLen; k++) {
+          const a = Math.abs(wav16k[base + k]);
+          if (a > fMax) fMax = a;
+        }
+        if (fMax >= thresh) {
+          if (firstActive === -1) firstActive = f;
+          lastActive = f;
+        }
+      }
+      if (firstActive === -1) return wav16k;
+      const start = Math.max(0, firstActive * frameLen - padSamples);
+      const end = Math.min(wav16k.length, (lastActive + 1) * frameLen + padSamples);
+      if (end - start < VP_SR / 2) return wav16k;
+      return wav16k.subarray(start, end);
+    }
+
+    function vpComputeLogMel(wav16k) {
+      const activeWav = vpTrimSilence(wav16k);
+      let peak = 0.0;
+      for (let i = 0; i < activeWav.length; i++) {
+        const a = Math.abs(activeWav[i]);
+        if (a > peak) peak = a;
+      }
 
       const padded = new Float32Array(VP_N_SAMPLES);
-      if (wav16k.length <= VP_N_SAMPLES) {
+      if (activeWav.length <= VP_N_SAMPLES) {
         const scale = peak > 1e-6 ? 1.0 / peak : 1.0;
-        for (let i = 0; i < wav16k.length; i++) {
-          padded[i] = wav16k[i] * scale;
+        for (let i = 0; i < activeWav.length; i++) {
+          padded[i] = activeWav[i] * scale;
         }
       } else {
-        const start = Math.floor((wav16k.length - VP_N_SAMPLES) / 2);
+        const start = Math.floor((activeWav.length - VP_N_SAMPLES) / 2);
         const scale = peak > 1e-6 ? 1.0 / peak : 1.0;
         for (let i = 0; i < VP_N_SAMPLES; i++) {
-          padded[i] = wav16k[start + i] * scale;
+          padded[i] = activeWav[start + i] * scale;
         }
       }
 
@@ -2638,9 +2682,75 @@
     vpAnalyzeBtn.addEventListener('click', runVoiceAnalysis);
     vpClearBtn.addEventListener('click', vpResetUI);
 
+    function vpEncodeWavBlob(chunks, sampleRate) {
+      let totalLen = 0;
+      for (let i = 0; i < chunks.length; i++) totalLen += chunks[i].length;
+      const samples = new Float32Array(totalLen);
+      let offset = 0;
+      for (let i = 0; i < chunks.length; i++) {
+        samples.set(chunks[i], offset);
+        offset += chunks[i].length;
+      }
+
+      const buf = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buf);
+      function writeStr(pos, s) {
+        for (let i = 0; i < s.length; i++) view.setUint8(pos + i, s.charCodeAt(i));
+      }
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // Mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+
+      let bytePos = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(bytePos, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        bytePos += 2;
+      }
+      return new Blob([buf], { type: 'audio/wav' });
+    }
+
+    function vpStopRawRecording() {
+      if (!vpIsRecording) return;
+      vpIsRecording = false;
+      clearInterval(vpRecordTimer);
+      vpRecordBtn.classList.remove('recording');
+      vpRecordLabel.textContent = 'Record Mic (4.5s)';
+
+      if (vpRecordNode) {
+        vpRecordNode.disconnect();
+        vpRecordNode.onaudioprocess = null;
+        vpRecordNode = null;
+      }
+      if (vpRecordStream) {
+        vpRecordStream.getTracks().forEach(function(tr) { tr.stop(); });
+        vpRecordStream = null;
+      }
+      if (vpRecordCtx) {
+        if (vpRecordCtx.close) vpRecordCtx.close();
+        vpRecordCtx = null;
+      }
+
+      if (vpPcmChunks.length > 0) {
+        const wavBlob = vpEncodeWavBlob(vpPcmChunks, vpRecordSr);
+        vpPcmChunks = [];
+        vpDecodeAudioBlob(wavBlob, 'mic_raw_pcm.wav');
+      }
+    }
+
     vpRecordBtn.addEventListener('click', async function() {
-      if (vpMediaRecorder && vpMediaRecorder.state === 'recording') {
-        vpMediaRecorder.stop();
+      if (vpIsRecording) {
+        vpStopRawRecording();
         return;
       }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -2649,39 +2759,52 @@
         return;
       }
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        vpRecordChunks = [];
-        vpMediaRecorder = new MediaRecorder(stream);
-        vpMediaRecorder.ondataavailable = function(e) {
-          if (e.data && e.data.size > 0) vpRecordChunks.push(e.data);
-        };
-        vpMediaRecorder.onstop = function() {
-          clearInterval(vpRecordTimer);
-          stream.getTracks().forEach(function(tr) { tr.stop(); });
-          vpRecordBtn.classList.remove('recording');
-          vpRecordLabel.textContent = 'Record Mic (4.5s)';
-          if (vpRecordChunks.length > 0) {
-            const blob = new Blob(vpRecordChunks, { type: vpMediaRecorder.mimeType || 'audio/webm' });
-            vpDecodeAudioBlob(blob, 'mic_recording.webm');
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+            channelCount: 1
           }
+        });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const source = ctx.createMediaStreamSource(stream);
+        const proc = ctx.createScriptProcessor(4096, 1, 1);
+        const zeroGain = ctx.createGain();
+        zeroGain.gain.value = 0.0;
+
+        vpPcmChunks = [];
+        vpRecordSr = ctx.sampleRate || 48000;
+        vpRecordStream = stream;
+        vpRecordCtx = ctx;
+        vpRecordNode = proc;
+        vpIsRecording = true;
+
+        proc.onaudioprocess = function(e) {
+          if (!vpIsRecording) return;
+          const input = e.inputBuffer.getChannelData(0);
+          vpPcmChunks.push(new Float32Array(input));
         };
 
-        vpMediaRecorder.start();
+        source.connect(proc);
+        proc.connect(zeroGain);
+        zeroGain.connect(ctx.destination);
+
         vpRecordBtn.classList.add('recording');
         let remaining = 4.5;
         vpRecordLabel.textContent = 'Stop (' + remaining.toFixed(1) + 's)';
         vpRecordTimer = setInterval(function() {
           remaining -= 0.1;
           if (remaining <= 0) {
-            if (vpMediaRecorder && vpMediaRecorder.state === 'recording') {
-              vpMediaRecorder.stop();
-            }
+            vpStopRawRecording();
           } else {
             vpRecordLabel.textContent = 'Stop (' + remaining.toFixed(1) + 's)';
           }
         }, 100);
       } catch (err) {
         console.error('Mic capture error:', err);
+        vpIsRecording = false;
         vpVerdictTitle.textContent = 'Microphone permission denied';
         vpVerdictDesc.textContent = 'Allow microphone access or upload an audio file (WAV/MP3/M4A) instead.';
       }
