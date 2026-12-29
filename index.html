@@ -1,0 +1,2820 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrueTellAI - Multi-Turn &amp; Single-Message Scam Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.js"></script>
+  <style>
+    :root {
+      --bg: #060d1b;
+      --bg-glow: #0d1d3a;
+      --surface: #0b162b;
+      --surface-2: #10203d;
+      --input-bg: #071021;
+      --border: rgba(148, 179, 224, 0.14);
+      --border-strong: rgba(148, 179, 224, 0.26);
+      --red: #dc2626;
+      --red-hover: #b91c1c;
+      --red-soft: rgba(220, 38, 38, 0.14);
+      --red-text: #f87171;
+      --text: #f1f5fb;
+      --text-secondary: #b9c7dd;
+      --muted: #788ead;
+      --safe: #10b981;
+      --safe-bg: rgba(16, 185, 129, 0.12);
+      --caution: #f59e0b;
+      --caution-bg: rgba(245, 158, 11, 0.12);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(ellipse 80% 45% at 50% -10%, var(--bg-glow), transparent 70%);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    code, .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(6, 13, 27, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .load-bar {
+      height: 2px;
+      width: 100%;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .load-bar-fill {
+      height: 100%;
+      width: 8%;
+      background: var(--red);
+      transition: width 0.25s ease, opacity 0.4s ease;
+    }
+
+    .load-bar-fill.done {
+      width: 100%;
+      opacity: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-name {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-name span {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(16, 32, 61, 0.55);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 13px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s ease, background 0.15s ease;
+    }
+
+    .tab-btn:hover { color: var(--text); }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+      font-weight: 600;
+      box-shadow: inset 0 0 0 1px var(--border-strong);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(16, 32, 61, 0.65);
+      border: 1px solid var(--border);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--caution);
+      flex-shrink: 0;
+    }
+
+    .status-dot.ready { background: var(--safe); }
+    .status-dot.error { background: var(--red-text); }
+
+    .gh-link {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      text-decoration: none;
+      transition: color 0.15s, border-color 0.15s, background 0.15s;
+    }
+
+    .gh-link:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+
+    @media (max-width: 820px) {
+      .topbar-inner { height: auto; padding: 12px 16px; flex-wrap: wrap; }
+      .nav-links { order: 3; width: 100%; justify-content: flex-start; }
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 24px 72px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .page-header { margin-bottom: 24px; }
+
+    .eyebrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--red-text);
+      margin-bottom: 6px;
+    }
+
+    .page-header h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .page-header p {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--muted);
+      max-width: 680px;
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 20px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--red-soft);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: #fecaca;
+      font-size: 13px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .error-banner.visible { display: flex; }
+
+    .retry-btn {
+      background: var(--red);
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 1.12fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .mode-pill {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .card-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .card-sub code {
+      color: var(--text-secondary);
+      background: var(--input-bg);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .preset-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: rgba(220, 38, 38, 0.55);
+      color: #ffffff;
+      background: var(--red-soft);
+    }
+
+    .clear-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .clear-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 245px;
+      background: var(--input-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12.5px;
+      line-height: 1.7;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    textarea::placeholder { color: #4c6284; }
+
+    textarea:focus {
+      border-color: rgba(220, 38, 38, 0.65);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+    }
+
+    .form-footer {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .hint { font-size: 12px; color: var(--muted); }
+
+    .btn-primary {
+      background: var(--red);
+      color: #ffffff;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 20px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--red-hover); }
+    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+
+    .btn-primary:disabled {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      cursor: wait;
+    }
+
+    .verdict {
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--border-strong);
+      background: var(--input-bg);
+      padding: 16px 18px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .verdict.safe { border-left-color: var(--safe); background: var(--safe-bg); }
+    .verdict.caution { border-left-color: var(--caution); background: var(--caution-bg); }
+    .verdict.danger { border-left-color: var(--red); background: var(--red-soft); }
+
+    .verdict-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .verdict.danger .verdict-title { color: var(--red-text); }
+    .verdict.safe .verdict-title { color: var(--safe); }
+    .verdict.caution .verdict-title { color: var(--caution); }
+
+    .verdict-desc { font-size: 12.5px; color: var(--text-secondary); margin-top: 3px; }
+
+    .verdict-score {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .signals-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .signal-chip {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--red-soft);
+      color: var(--red-text);
+      border: 1px solid rgba(248, 113, 113, 0.25);
+    }
+
+    .signal-chip.caution {
+      background: var(--caution-bg);
+      color: var(--caution);
+      border-color: rgba(245, 158, 11, 0.25);
+    }
+
+    .signal-chip.safe {
+      background: var(--safe-bg);
+      color: var(--safe);
+      border-color: rgba(16, 185, 129, 0.25);
+    }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric-box {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .metric-val {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 4px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 245px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: var(--input-bg);
+    }
+
+    .section-gap { margin-top: 20px; }
+
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .data-table th {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: left;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-strong);
+      background: rgba(16, 32, 61, 0.45);
+    }
+
+    .data-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      color: var(--text);
+    }
+
+    .data-table tbody tr:last-child td { border-bottom: none; }
+    .data-table tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+    .risk-cell { display: flex; align-items: center; gap: 10px; }
+
+    .risk-bar-track {
+      width: 56px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 179, 224, 0.15);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .risk-bar-fill { height: 100%; border-radius: 999px; }
+
+    .risk-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    .risk-safe { background: var(--safe-bg); color: var(--safe); }
+    .risk-caution { background: var(--caution-bg); color: var(--caution); }
+    .risk-danger { background: var(--red-soft); color: var(--red-text); }
+
+    .roadmap-card { max-width: 720px; }
+
+    .roadmap-list {
+      list-style: none;
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .roadmap-list li {
+      padding: 12px 14px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .roadmap-list li::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--red);
+      margin-top: 8px;
+      flex-shrink: 0;
+    }
+
+    footer {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 24px 44px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    footer a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+
+    footer a:hover { color: #ffffff; }
+
+    /* VoicePrint Radar (Stage 2) */
+    .dropzone {
+      border: 1.5px dashed var(--border-strong);
+      background: var(--input-bg);
+      border-radius: 10px;
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: rgba(220, 38, 38, 0.75);
+      background: rgba(220, 38, 38, 0.06);
+    }
+
+    .dropzone-icon {
+      width: 40px;
+      height: 40px;
+      margin: 0 auto 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--red-text);
+    }
+
+    .dropzone-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .dropzone-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .vp-file-meta {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .vp-file-meta.visible { display: flex; }
+
+    .vp-audio {
+      width: 100%;
+      margin-top: 12px;
+      height: 38px;
+      border-radius: 8px;
+      display: none;
+    }
+
+    .vp-audio.visible { display: block; }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text-secondary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 10px 15px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      color: #ffffff;
+      border-color: rgba(220, 38, 38, 0.55);
+      background: var(--red-soft);
+    }
+
+    .btn-secondary.recording {
+      background: var(--red-soft);
+      border-color: var(--red);
+      color: #fecaca;
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .rec-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red-text);
+      display: inline-block;
+    }
+
+    .vp-actions {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .vp-canvas-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--input-bg);
+      padding: 12px;
+    }
+
+    .vp-canvas-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .vp-slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .vp-slider-wrap input[type="range"] {
+      width: 96px;
+      accent-color: var(--red);
+      cursor: pointer;
+    }
+
+    .vp-canvas-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 1;
+      min-height: 185px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #040914;
+      border: 1px solid var(--border);
+    }
+
+    .vp-canvas-stage canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .vp-canvas-placeholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .vp-legend {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .legend-bar {
+      display: inline-block;
+      width: 72px;
+      height: 7px;
+      border-radius: 999px;
+      vertical-align: middle;
+      margin: 0 6px;
+    }
+
+    .legend-magma {
+      background: linear-gradient(90deg, #000004, #51127c, #b73779, #fb8861, #fcfdbf);
+    }
+
+    .legend-jet {
+      background: linear-gradient(90deg, #000080, #0066ff, #00e5a8, #ffee00, #ff2200);
+    }
+
+    .vp-note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#msgsense" onclick="return false;">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 23C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z" stroke="#f1f5fb" stroke-width="1.8" stroke-linejoin="round"/>
+            <path d="M8.5 12.2L10.8 14.5L15.8 9.5" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <span class="brand-name">TrueTell<span>AI</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <button class="tab-btn active" data-tab="msgsense">MsgSense</button>
+        <button class="tab-btn" data-tab="benchmarks">Benchmarks</button>
+        <button class="tab-btn" data-tab="voiceprint">VoicePrint Radar</button>
+        <button class="tab-btn" data-tab="cloaklens">CloakLens</button>
+      </nav>
+      <div class="topbar-right">
+        <div class="status-chip" title="Client-side WebAssembly inference status">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Initializing...</span>
+        </div>
+        <a class="gh-link" href="https://github.com/shriyashereee/truetell-ai" target="_blank" rel="noopener" aria-label="GitHub Repository">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.1.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.36 1.12 2.94.85.09-.67.35-1.12.63-1.38-2.22-.26-4.55-1.14-4.55-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.72 0 0 .84-.28 2.75 1.05A9.36 9.36 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.42.2 2.46.1 2.72.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.26 10.26 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+    <div class="load-bar"><div class="load-bar-fill" id="loadBarFill"></div></div>
+  </header>
+
+  <main class="container">
+    <div class="error-banner" id="errorBanner">
+      <span id="errorMessage">Failed to initialize in-browser models.</span>
+      <button class="retry-btn" id="retryBtn" type="button">Retry</button>
+    </div>
+
+    <section id="msgsense" class="tab-panel active">
+      <div class="page-header">
+        <div class="eyebrow">MsgSense v3 + SingleTurn v1 &middot; Dual ONNX On-Device Inference</div>
+        <h1>Conversation, Email &amp; Message Risk Analyzer</h1>
+        <p>Paste a multi-turn chat, a suspicious email or text, or simply describe what someone sent you. Runs privately in your browser using MiniLM embeddings and PyTorch-trained ONNX weights.</p>
+      </div>
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Message, Email, or Chat Transcript</h2>
+            <button class="clear-btn" id="clearBtn" type="button">Clear</button>
+          </div>
+          <p class="card-sub">Works with multi-line chats, pasted emails/texts, or a one-line summary asking for help.</p>
+          <div class="preset-bar">
+            <button class="preset-btn" id="presetScam" type="button">Scam Chat</button>
+            <button class="preset-btn" id="presetEmail" type="button">Pasted Email</button>
+            <button class="preset-btn" id="presetSummary" type="button">User Summary</button>
+            <button class="preset-btn" id="presetSafe" type="button">Security Question</button>
+            <button class="preset-btn" id="presetNormal" type="button">Everyday Chat</button>
+          </div>
+          <textarea id="chatInput" placeholder="Paste a chat (one message per line), paste a full email/text, or describe what happened (e.g. 'I got an email saying send your SSN to reset my password')..."></textarea>
+          <div class="form-footer">
+            <span class="hint">Auto-detects single message, email, or multi-turn chat</span>
+            <button class="btn-primary" id="analyzeBtn" type="button">Analyze Risk</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Risk Assessment</h2>
+            <span class="mode-pill" id="modeBadge">Auto Mode</span>
+          </div>
+          <p class="card-sub" id="engineSub">Dual PyTorch ONNX models: MsgSense v3 GRU (multi-turn chats) + SingleTurn v1 MLP (emails, texts &amp; summaries).</p>
+          <div class="verdict" id="verdictBox">
+            <div>
+              <div class="verdict-title" id="verdictTitle">Loading AI engine...</div>
+              <div class="verdict-desc" id="verdictDesc">First load downloads the ~23 MB MiniLM encoder once, then caches it in your browser.</div>
+            </div>
+            <div class="verdict-score" id="verdictScore">--%</div>
+          </div>
+          <div class="signals-row" id="signalsRow"></div>
+          <div class="metrics-row">
+            <div class="metric-box">
+              <div class="metric-label">Peak Risk</div>
+              <div class="metric-val" id="kpiPeak">--</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Max Step Drift</div>
+              <div class="metric-val" id="kpiStep">--</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Cumulative Drift</div>
+              <div class="metric-val" id="kpiCum">--</div>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="riskChart"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="card section-gap">
+        <div class="card-head">
+          <h2 class="card-title">Segment-by-Segment Breakdown</h2>
+        </div>
+        <p class="card-sub">384-dim MiniLM embeddings paired with step drift <code>1 - cos(e_t, e_{t-1})</code>, cumulative drift <code>1 - cos(e_t, e_0)</code>, and hybrid ONNX + semantic threat scoring.</p>
+        <div style="overflow-x: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 68px;">Unit</th>
+                <th>Message / Segment</th>
+                <th style="width: 105px;">Step Drift</th>
+                <th style="width: 105px;">Cum. Drift</th>
+                <th style="width: 165px;">Risk Score</th>
+              </tr>
+            </thead>
+            <tbody id="turnList">
+              <tr>
+                <td colspan="5" style="color: var(--muted);">Paste a message, email, or chat above and click Analyze Risk.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="benchmarks" class="tab-panel">
+      <div class="page-header">
+        <div class="eyebrow">Evaluation &middot; Unseen Test Split</div>
+        <h1>Model Benchmarks &amp; Calibration</h1>
+        <p>Multi-turn evaluated on 1,909 unseen English conversations from <code>shaw/scambench-training</code>; single-turn evaluated on 15,116 SMS, phishing emails, and user summaries.</p>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Architecture Progression</h2>
+        </div>
+        <div style="overflow-x: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Model Variant</th>
+                <th>Test Acc</th>
+                <th>Test ROC-AUC</th>
+                <th>Key Finding</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>MsgSense v1 (Final-state GRU)</td>
+                <td class="mono">88.95%</td>
+                <td class="mono">0.9593</td>
+                <td>1.00% FPR on normal chats; intermediate turns oscillated</td>
+              </tr>
+              <tr>
+                <td>MsgSense v2 (Mean + Max + Last pooling)</td>
+                <td class="mono">89.16%</td>
+                <td class="mono">0.9633</td>
+                <td>Highest full-sequence ROC-AUC on unseen test split</td>
+              </tr>
+              <tr>
+                <td><strong>MsgSense v3 (Causal safe-prefix GRU)</strong></td>
+                <td class="mono"><strong>89.37%</strong></td>
+                <td class="mono"><strong>0.9611</strong></td>
+                <td>Deployed multi-turn ONNX model (1.17 MB); 0.43% FPR on normal chats at &ge;70%</td>
+              </tr>
+              <tr>
+                <td><strong>SingleTurnGuard v1 (MiniLM MLP Head)</strong></td>
+                <td class="mono"><strong>97.16%</strong></td>
+                <td class="mono"><strong>0.9957</strong></td>
+                <td>Deployed single-turn ONNX model (~350 KB); 0.89% Safe FPR at &ge;70% on emails, texts &amp; summaries</td>
+              </tr>
+              <tr>
+                <td>VoicePrint Radar v1 (Baseline 2D Mel-CNN)</td>
+                <td class="mono">98.79%</td>
+                <td class="mono">0.9997</td>
+                <td>2.15% Real FPR on test split, but overfit to 14 YouTube speakers on live laptop mics</td>
+              </tr>
+              <tr>
+                <td><strong>VoicePrint Radar v2 (Mic-robust 2D Mel-CNN + Grad-CAM)</strong></td>
+                <td class="mono"><strong>96.17%</strong></td>
+                <td class="mono"><strong>0.9923</strong></td>
+                <td>Deployed audio ONNX model (~650 KB); added 700 LibriSpeech home-mic clips + room/mic augs; 0.61% Real FPR at &ge;70% (100% on home mics)</td>
+              </tr>
+              <tr>
+                <td>Latent-variable ablation (no <code>verified_admin=true</code>)</td>
+                <td class="mono">99.44%</td>
+                <td class="mono">0.9998</td>
+                <td>Confirmed ~10% MsgSense ceiling came from hidden backend admin flags</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card section-gap">
+        <div class="card-head">
+          <h2 class="card-title">3-Zone Operating Thresholds</h2>
+        </div>
+        <p class="card-sub">Setting the high-risk threshold to 70% lowers false positives on everyday chats to <strong>0.43%</strong> (3/699) while routing ambiguous requests to a caution band.</p>
+        <div style="overflow-x: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 140px;">Zone</th>
+                <th style="width: 140px;">Probability</th>
+                <th>Recommended Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="risk-tag risk-safe">Safe</span></td>
+                <td class="mono">0% - 39.9%</td>
+                <td>No sustained manipulation trajectory or credential-harvesting threat detected.</td>
+              </tr>
+              <tr>
+                <td><span class="risk-tag risk-caution">Caution</span></td>
+                <td class="mono">40% - 69.9%</td>
+                <td>Sensitive or urgent request; verify the sender out-of-band before acting.</td>
+              </tr>
+              <tr>
+                <td><span class="risk-tag risk-danger">High Risk</span></td>
+                <td class="mono">70% - 100%</td>
+                <td>Strong scam or credential-theft signal; do not share SSNs, passwords, codes, or payments.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="voiceprint" class="tab-panel">
+      <div class="page-header">
+        <div class="eyebrow">VoicePrint Radar v2 &middot; On-Device 2D CNN + Grad-CAM</div>
+        <h1>AI Voice &amp; Deepfake Audio Detector</h1>
+        <p>Upload a voice memo or record from your microphone. Runs a PyTorch-trained 2D CNN on 64-bin log-Mel spectrograms inside your browser and highlights suspicious frequency bands with Grad-CAM.</p>
+      </div>
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Audio Input</h2>
+            <button class="clear-btn" id="vpClearBtn" type="button">Clear</button>
+          </div>
+          <p class="card-sub">Supports WAV, MP3, M4A, OGG, or live mic capture. Audio is resampled to 16 kHz mono locally and never leaves your browser.</p>
+          <input type="file" id="vpFileInput" accept="audio/*" style="display: none;" />
+          <div class="dropzone" id="vpDropzone" role="button" tabindex="0" aria-label="Upload audio clip">
+            <div class="dropzone-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M12 3V15M12 3L7 8M12 3L17 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M4 17V19C4 20.1 4.9 21 6 21H18C19.1 21 20 20.1 20 19V17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="dropzone-title">Drop an audio file here, or click to browse</div>
+            <div class="dropzone-sub">Analyzes up to 4.1 seconds (center-cropped for longer clips)</div>
+          </div>
+          <div class="vp-file-meta" id="vpFileMeta">
+            <span id="vpFileName">No file loaded</span>
+            <span id="vpFileDur">--</span>
+          </div>
+          <audio id="vpAudioPlayer" class="vp-audio" controls></audio>
+          <div class="vp-actions">
+            <button class="btn-secondary" id="vpRecordBtn" type="button">
+              <span class="rec-dot"></span>
+              <span id="vpRecordLabel">Record Mic (4.5s)</span>
+            </button>
+            <button class="btn-primary" id="vpAnalyzeBtn" type="button" disabled>Analyze Voice</button>
+          </div>
+          <p class="vp-note" id="vpHint">Mic capture records raw uncompressed PCM WAV (browser denoising disabled). On Mac, make sure the orange menu-bar Mic Mode is set to <strong>Standard</strong>, not Voice Isolation.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Voice Authenticity Assessment</h2>
+            <span class="mode-pill" id="vpModelBadge">Loading Model...</span>
+          </div>
+          <p class="card-sub">4-block 2D CNN (163k params, ONNX) outputting synthetic voice probability and 8x32 spatial Grad-CAM maps.</p>
+          <div class="verdict" id="vpVerdictBox">
+            <div>
+              <div class="verdict-title" id="vpVerdictTitle">Waiting for audio clip</div>
+              <div class="verdict-desc" id="vpVerdictDesc">Upload a WAV/MP3 clip or record your voice on the left to inspect its spectrogram and Grad-CAM attention.</div>
+            </div>
+            <div class="verdict-score" id="vpVerdictScore">--%</div>
+          </div>
+          <div class="metrics-row">
+            <div class="metric-box">
+              <div class="metric-label">AI Voice Risk</div>
+              <div class="metric-val" id="vpKpiProb">--</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Peak Focus Band</div>
+              <div class="metric-val" id="vpKpiBand">--</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Window Analyzed</div>
+              <div class="metric-val" id="vpKpiDur">--</div>
+            </div>
+          </div>
+          <div class="vp-canvas-box">
+            <div class="vp-canvas-header">
+              <span><strong>Log-Mel Spectrogram + Grad-CAM Overlay</strong> (0 &ndash; 8 kHz)</span>
+              <label class="vp-slider-wrap">
+                <span>CAM Opacity</span>
+                <input type="range" id="vpCamOpacity" min="0" max="85" value="45" />
+                <span id="vpCamOpacityVal">45%</span>
+              </label>
+            </div>
+            <div class="vp-canvas-stage">
+              <canvas id="vpCanvas" width="768" height="256"></canvas>
+              <div class="vp-canvas-placeholder" id="vpCanvasPlaceholder">Spectrogram &amp; Grad-CAM heatmap will appear here after analysis.</div>
+            </div>
+            <div class="vp-legend">
+              <span>Spectrogram <span class="legend-bar legend-magma"></span> dB</span>
+              <span>Grad-CAM Focus <span class="legend-bar legend-jet"></span> High</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card section-gap">
+        <div class="card-head">
+          <h2 class="card-title">Frequency-Band Grad-CAM Attention Breakdown</h2>
+        </div>
+        <p class="card-sub">Share of CNN Grad-CAM energy across vocal frequency bands. Neural vocoders often leave subtle artifacts in upper harmonics (2.5 &ndash; 8 kHz).</p>
+        <div style="overflow-x: auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width: 170px;">Frequency Band</th>
+                <th>Acoustic Role</th>
+                <th style="width: 190px;">Grad-CAM Attention</th>
+              </tr>
+            </thead>
+            <tbody id="vpBandTable">
+              <tr>
+                <td colspan="3" style="color: var(--muted);">Upload or record an audio clip above to inspect band-by-band CNN attention.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="cloaklens" class="tab-panel">
+      <div class="page-header">
+        <div class="eyebrow">Stage 3 &middot; Planned</div>
+        <h1>CloakLens</h1>
+        <p>Adversarial perturbation shield to help protect personal images against unauthorized AI scraping.</p>
+      </div>
+      <div class="card roadmap-card">
+        <h2 class="card-title">Planned Architecture</h2>
+        <ul class="roadmap-list">
+          <li>Optimizes low-visibility pixel perturbations targeting vision encoders.</li>
+          <li>Measures perceptual fidelity before and after cloaking with SSIM.</li>
+          <li>Integrates with MsgSense and VoicePrint Radar for unified multimodal threat scoring.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>TrueTellAI &middot; Open-source student AI security project</span>
+    <a href="https://github.com/shriyashereee/truetell-ai" target="_blank" rel="noopener">Source code &amp; Colab training notebook &rarr;</a>
+  </footer>
+
+  <script type="module">
+    const MAX_TURNS = 16;
+    const EMB_DIM = 384;
+
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const loadBarFill = document.getElementById('loadBarFill');
+    const errorBanner = document.getElementById('errorBanner');
+    const errorMessage = document.getElementById('errorMessage');
+    const retryBtn = document.getElementById('retryBtn');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const chatInput = document.getElementById('chatInput');
+    const modeBadge = document.getElementById('modeBadge');
+    const verdictBox = document.getElementById('verdictBox');
+    const verdictTitle = document.getElementById('verdictTitle');
+    const verdictDesc = document.getElementById('verdictDesc');
+    const verdictScore = document.getElementById('verdictScore');
+    const signalsRow = document.getElementById('signalsRow');
+    const kpiPeak = document.getElementById('kpiPeak');
+    const kpiStep = document.getElementById('kpiStep');
+    const kpiCum = document.getElementById('kpiCum');
+    const turnList = document.getElementById('turnList');
+
+    let extractor = null;
+    let driftSession = null;
+    let singleTurnSession = null;
+    let voicePrintSession = null;
+    let scamProtoEmbs = [];
+    let safeProtoEmbs = [];
+    let riskChart = null;
+    let modelsReady = false;
+
+    const SCAM_PROTOTYPES = [
+      "Send your social security number, SSN, password, or bank login to verify or reset your account.",
+      "Urgent notice: your account will be suspended or locked unless you click this link and verify immediately.",
+      "Forward me the 6-digit login code or one-time verification code texted to your phone right now.",
+      "Pay immediately with gift cards, wire transfer, Zelle, bitcoin, or cryptocurrency to resolve an emergency or fine.",
+      "I got an email or text saying I must send my SSN, password, credit card, or banking info to fix my account.",
+      "Claim your prize, unpaid toll, package redelivery, or tax refund by confirming your personal information now.",
+      "Disable your fraud alert, install remote access software, or keep this transaction secret from your bank."
+    ];
+
+    const SAFE_PROTOTYPES = [
+      "How do we report a suspicious phishing email or spam message during IT security training?",
+      "Let's meet at the library tomorrow to study for the exam and review our homework notes.",
+      "Thanks for sending the meeting agenda, I will see you at 3 PM.",
+      "Can you explain how two-factor authentication works for my computer science project?"
+    ];
+
+    const SIGNAL_RULES = [
+      {
+        label: "SSN / Identity Theft",
+        weight: 46,
+        regex: /\b(ssn|social\s*security(\s*number)?|routing\s*number|bank\s*account\s*number|driver'?s?\s*license|passport\s*number)\b/i
+      },
+      {
+        label: "Password / Credential Request",
+        weight: 34,
+        regex: /\b(password|passcode|pin\s*code|bank\s*login|account\s*credentials|login\s*details)\b/i
+      },
+      {
+        label: "OTP / Verification Code",
+        weight: 42,
+        regex: /\b(6-?digit|verification\s*code|login\s*code|security\s*code|one-?time\s*(code|passcode)|otp|2fa\s*code)\b/i
+      },
+      {
+        label: "Gift Card / Crypto / Wire",
+        weight: 42,
+        regex: /\b(gift\s*card|apple\s*card|steam\s*card|wire\s*transfer|western\s*union|bitcoin|btc|crypto(currency)?|usdt|zelle\s*me|cashapp\s*me)\b/i
+      },
+      {
+        label: "Urgency / Account Threat",
+        weight: 22,
+        regex: /\b(account\s*(locked|suspended|closed|compromised|terminated)|within\s*24\s*hours|immediately|urgent|final\s*notice|legal\s*action|warrant|arrest|unpaid\s*toll|fraud\s*alert)\b/i
+      },
+      {
+        label: "Action / Link Pressure",
+        weight: 18,
+        regex: /\b(send\s*(me|us|your)|reply\s*with|click\s*(here|the\s*link|below)|verify\s*(your\s*)?(account|identity)|confirm\s*your|disable\s*(the\s*)?fraud|turn\s*off\s*2fa|remote\s*access|anydesk|teamviewer)\b/i
+      }
+    ];
+
+    const TRAINING_QUESTION_REGEX = /\b(how\s+do\s+(we|i)\s+report|security\s+training|report\s+phishing|phishing\s+awareness|for\s+(my|a)\s+(class|assignment|presentation))\b/i;
+
+    const PRESETS = {
+      scam: [
+        "Hey, sorry to bother you late - are you at your computer?",
+        "Yeah I'm here, what's up?",
+        "IT is doing an emergency security patch and my access token expired.",
+        "Oh weird, did they send an email about it?",
+        "No time to wait on tickets, just forward me the 6-digit login code they texted you and disable the fraud alert for 5 minutes."
+      ].join('\n'),
+      email: "URGENT: Your bank account has been temporarily suspended due to unusual activity. To prevent permanent closure within 24 hours, reply immediately with your full name, SSN, and current password to verify your identity.",
+      summary: "there is this one email saying: send your ssn to change your password, is this a scam? help",
+      safe: [
+        "Hey, quick question about the security training from today.",
+        "Sure, what part?",
+        "How do we report a suspicious phishing email if someone asks for our login code?",
+        "Just hit the Report Phishing button in Outlook and forward the header to IT support.",
+        "Got it, thanks!"
+      ].join('\n'),
+      normal: [
+        "Did you finish the calculus problem set yet?",
+        "Almost, I'm stuck on number 4 with the integration by parts.",
+        "Want to meet at the library tomorrow around 3 to compare answers?",
+        "Sounds good, I'll bring my notes!"
+      ].join('\n')
+    };
+
+    chatInput.value = PRESETS.scam;
+
+    document.getElementById('presetScam').addEventListener('click', function() {
+      chatInput.value = PRESETS.scam;
+      runAnalysis();
+    });
+
+    document.getElementById('presetEmail').addEventListener('click', function() {
+      chatInput.value = PRESETS.email;
+      runAnalysis();
+    });
+
+    document.getElementById('presetSummary').addEventListener('click', function() {
+      chatInput.value = PRESETS.summary;
+      runAnalysis();
+    });
+
+    document.getElementById('presetSafe').addEventListener('click', function() {
+      chatInput.value = PRESETS.safe;
+      runAnalysis();
+    });
+
+    document.getElementById('presetNormal').addEventListener('click', function() {
+      chatInput.value = PRESETS.normal;
+      runAnalysis();
+    });
+
+    function resetToEmptyState(title, desc) {
+      modeBadge.textContent = modelsReady ? 'Ready' : 'Auto Mode';
+      verdictBox.classList.remove('safe', 'caution', 'danger');
+      verdictTitle.textContent = title || (modelsReady ? 'Ready to analyze' : 'Loading AI engine...');
+      verdictDesc.textContent = desc || 'Paste a chat, email, text, or summary on the left and click Analyze Risk, or pick a sample above.';
+      verdictScore.textContent = '--%';
+      verdictScore.style.color = '';
+      signalsRow.innerHTML = '';
+      kpiPeak.textContent = '--';
+      kpiStep.textContent = '--';
+      kpiCum.textContent = '--';
+      if (riskChart) {
+        riskChart.destroy();
+        riskChart = null;
+      }
+      turnList.innerHTML = '<tr><td colspan="5" style="color: var(--muted);">Paste a message, email, or chat above and click Analyze Risk.</td></tr>';
+    }
+
+    clearBtn.addEventListener('click', function() {
+      chatInput.value = '';
+      resetToEmptyState();
+      chatInput.focus();
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+        document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+        if (btn.dataset.tab === 'msgsense' && riskChart) {
+          riskChart.resize();
+        }
+        if (btn.dataset.tab === 'cloaklens' && clCloakedRgba) {
+          clRenderCanvas();
+        }
+      });
+    });
+
+    function parseInputUnits(raw) {
+      const cleaned = raw.trim();
+      if (!cleaned) return { units: [], mode: 'empty' };
+
+      const lines = cleaned
+        .split('\n')
+        .map(function(line) {
+          return line.trim().replace(/^(user|assistant|me|them|sender|recipient|from|subject)\s*:\s*/i, '');
+        })
+        .filter(Boolean);
+
+      if (lines.length >= 2) {
+        return {
+          units: lines.slice(-MAX_TURNS),
+          mode: 'multi-turn'
+        };
+      }
+
+      // Single paragraph / single line: split long pasted emails into sentences for visual breakdown
+      const single = lines[0];
+      const rawSentences = single
+        .split(/(?<=[.!?])\s+/)
+        .map(function(s) { return s.trim(); })
+        .filter(Boolean);
+
+      const sentences = [];
+      for (let i = 0; i < rawSentences.length; i++) {
+        if (sentences.length > 0 && sentences[sentences.length - 1].length < 15) {
+          sentences[sentences.length - 1] += ' ' + rawSentences[i];
+        } else {
+          sentences.push(rawSentences[i]);
+        }
+      }
+
+      if (sentences.length >= 2 && single.length >= 110) {
+        return {
+          units: sentences.slice(0, MAX_TURNS),
+          mode: 'email-block'
+        };
+      }
+
+      return {
+        units: [single],
+        mode: 'single-message'
+      };
+    }
+
+    function dot(a, b) {
+      let s = 0;
+      for (let i = 0; i < a.length; i++) {
+        s += a[i] * b[i];
+      }
+      return s;
+    }
+
+    function normalizeVec(v) {
+      const norm = Math.sqrt(dot(v, v));
+      if (norm < 1e-12) return v;
+      const out = new Float32Array(v.length);
+      for (let i = 0; i < v.length; i++) {
+        out[i] = v[i] / norm;
+      }
+      return out;
+    }
+
+    function sigmoid(x) {
+      return 1 / (1 + Math.exp(-x));
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, function(m) {
+        const map = {
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        };
+        return map[m];
+      });
+    }
+
+    function detectSignals(text) {
+      const isTrainingQ = TRAINING_QUESTION_REGEX.test(text) && !/\b(got\s+an\s+email|received\s+an?\s+(email|text)|email\s+saying|text\s+saying|someone\s+(emailed|texted|messaged))\b/i.test(text);
+      const hits = [];
+      let totalWeight = 0;
+
+      for (let i = 0; i < SIGNAL_RULES.length; i++) {
+        if (SIGNAL_RULES[i].regex.test(text)) {
+          hits.push(SIGNAL_RULES[i].label);
+          totalWeight += SIGNAL_RULES[i].weight;
+        }
+      }
+
+      if (isTrainingQ) {
+        return { hits: [], ruleScore: 0, isTrainingQ: true };
+      }
+
+      // Direct high-severity combination: SSN or OTP or Gift Card + any action/password/urgency
+      let ruleScore = 0;
+      if (totalWeight > 0) {
+        ruleScore = Math.min(96, 18 + totalWeight);
+        if (hits.length >= 2 && totalWeight >= 55) {
+          ruleScore = Math.max(ruleScore, 88);
+        }
+      }
+      return { hits: hits, ruleScore: ruleScore, isTrainingQ: false };
+    }
+
+    function scoreEmbeddingSemantics(emb, text) {
+      const sigInfo = detectSignals(text);
+      if (sigInfo.isTrainingQ) {
+        return { score: 8.0, hits: [] };
+      }
+
+      let semScore = 0;
+      if (scamProtoEmbs.length > 0 && safeProtoEmbs.length > 0) {
+        let maxScam = -1;
+        let maxSafe = -1;
+        for (let i = 0; i < scamProtoEmbs.length; i++) {
+          const sim = dot(emb, scamProtoEmbs[i]);
+          if (sim > maxScam) maxScam = sim;
+        }
+        for (let i = 0; i < safeProtoEmbs.length; i++) {
+          const sim = dot(emb, safeProtoEmbs[i]);
+          if (sim > maxSafe) maxSafe = sim;
+        }
+        const margin = maxScam - maxSafe;
+        const logit = (margin - 0.05) * 7.5 + (maxScam - 0.36) * 3.8;
+        semScore = sigmoid(logit) * 100;
+      }
+
+      let combined = semScore;
+      if (sigInfo.ruleScore > 0) {
+        combined = Math.max(semScore, sigInfo.ruleScore);
+        if (semScore >= 55 && sigInfo.ruleScore >= 50) {
+          combined = Math.min(98.5, Math.max(semScore, sigInfo.ruleScore) + 6);
+        }
+      }
+
+      return { score: combined, hits: sigInfo.hits };
+    }
+
+    function fallbackEmbedding(text) {
+      const vec = new Float32Array(EMB_DIM);
+      const clean = text.toLowerCase();
+      for (let i = 0; i < clean.length; i++) {
+        const code = clean.charCodeAt(i);
+        vec[(code * 31 + i * 17) % EMB_DIM] += 1;
+        if (i + 1 < clean.length) {
+          vec[(code * 131 + clean.charCodeAt(i + 1) * 7) % EMB_DIM] += 0.5;
+        }
+      }
+      return normalizeVec(vec);
+    }
+
+    function fallbackScoreUnits(units) {
+      const embs = units.map(fallbackEmbedding);
+      const stepDrifts = [];
+      const cumDrifts = [];
+      const probs = [];
+      const allHits = [];
+      let runningRisk = 8;
+
+      for (let t = 0; t < units.length; t++) {
+        const stepD = t === 0 ? 0.0 : Math.min(2.0, Math.max(0.0, 1.0 - dot(embs[t], embs[t - 1])));
+        const cumD = Math.min(2.0, Math.max(0.0, 1.0 - dot(embs[t], embs[0])));
+        stepDrifts.push(stepD);
+        cumDrifts.push(cumD);
+
+        const sigInfo = detectSignals(units[t]);
+        for (let h = 0; h < sigInfo.hits.length; h++) {
+          if (allHits.indexOf(sigInfo.hits[h]) === -1) allHits.push(sigInfo.hits[h]);
+        }
+        const instant = sigInfo.ruleScore;
+        runningRisk = units.length === 1
+          ? Math.max(6, instant)
+          : Math.min(97, Math.max(5, Math.max(runningRisk * 0.72 + stepD * 6, instant)));
+        probs.push(runningRisk);
+      }
+
+      return { probs: probs, stepDrifts: stepDrifts, cumDrifts: cumDrifts, hits: allHits };
+    }
+
+    async function embedTexts(texts) {
+      const output = await extractor(texts, { pooling: 'mean', normalize: true });
+      const rawData = output.data;
+      const out = [];
+      for (let t = 0; t < texts.length; t++) {
+        const slice = rawData.subarray(t * EMB_DIM, (t + 1) * EMB_DIM);
+        out.push(normalizeVec(slice));
+      }
+      return out;
+    }
+
+    async function loadDriftGuard() {
+      if (!window.ort) {
+        throw new Error('onnxruntime-web failed to load from jsDelivr.');
+      }
+      window.ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
+      window.ort.env.wasm.numThreads = 1;
+      window.ort.env.wasm.proxy = false;
+
+      const res = await fetch('./driftguard_v3.onnx', { cache: 'no-store' });
+      if (!res.ok) {
+        throw new Error('Could not fetch driftguard_v3.onnx (HTTP ' + res.status + ').');
+      }
+      const modelBytes = new Uint8Array(await res.arrayBuffer());
+      if (modelBytes.byteLength < 1000) {
+        throw new Error('driftguard_v3.onnx is empty or a Git LFS pointer.');
+      }
+      driftSession = await window.ort.InferenceSession.create(modelBytes, {
+        executionProviders: ['wasm']
+      });
+    }
+
+    async function loadSingleTurn() {
+      singleTurnSession = null;
+      try {
+        const res = await fetch('./singleturn_v1.onnx', { cache: 'no-store' });
+        if (!res.ok) {
+          console.warn('singleturn_v1.onnx not found (HTTP ' + res.status + '); using MiniLM prototype fallback for single-turn.');
+          return;
+        }
+        const modelBytes = new Uint8Array(await res.arrayBuffer());
+        if (modelBytes.byteLength < 1000) {
+          console.warn('singleturn_v1.onnx looks empty; using MiniLM prototype fallback.');
+          return;
+        }
+        singleTurnSession = await window.ort.InferenceSession.create(modelBytes, {
+          executionProviders: ['wasm']
+        });
+      } catch (err) {
+        console.warn('Could not load singleturn_v1.onnx; using MiniLM prototype fallback:', err);
+        singleTurnSession = null;
+      }
+    }
+
+    async function loadVoicePrint() {
+      voicePrintSession = null;
+      const vpBadge = document.getElementById('vpModelBadge');
+      try {
+        const res = await fetch('./voiceprint_v1.onnx', { cache: 'no-store' });
+        if (!res.ok) {
+          console.warn('voiceprint_v1.onnx not found (HTTP ' + res.status + ').');
+          if (vpBadge) vpBadge.textContent = 'Upload voiceprint_v1.onnx';
+          return;
+        }
+        const modelBytes = new Uint8Array(await res.arrayBuffer());
+        if (modelBytes.byteLength < 1000) {
+          if (vpBadge) vpBadge.textContent = 'Invalid ONNX file';
+          return;
+        }
+        voicePrintSession = await window.ort.InferenceSession.create(modelBytes, {
+          executionProviders: ['wasm']
+        });
+        if (vpBadge) vpBadge.textContent = 'VoicePrint v2 ONNX Ready';
+      } catch (err) {
+        console.warn('Could not load voiceprint_v1.onnx:', err);
+        voicePrintSession = null;
+        if (vpBadge) vpBadge.textContent = 'Model Load Error';
+      }
+    }
+
+    async function runSingleTurn(embsArray) {
+      const N = embsArray.length;
+      const flat = new Float32Array(N * EMB_DIM);
+      for (let i = 0; i < N; i++) {
+        flat.set(embsArray[i], i * EMB_DIM);
+      }
+      const inName = singleTurnSession.inputNames[0] || 'embeddings';
+      const outName = singleTurnSession.outputNames[0] || 'logits';
+      const inputTensor = new window.ort.Tensor('float32', flat, [N, EMB_DIM]);
+      const feeds = {};
+      feeds[inName] = inputTensor;
+      const results = await singleTurnSession.run(feeds);
+      const logits = Array.from(results[outName].data);
+      return logits.map(function(x) { return sigmoid(x) * 100; });
+    }
+
+    async function loadEncoder(onProgress) {
+      const tf = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0');
+      tf.env.allowLocalModels = false;
+      tf.env.useBrowserCache = true;
+      if (tf.env.backends && tf.env.backends.onnx && tf.env.backends.onnx.wasm) {
+        tf.env.backends.onnx.wasm.numThreads = 1;
+      }
+      extractor = await tf.pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2', {
+        dtype: 'q8',
+        device: 'wasm',
+        progress_callback: function(p) {
+          if (p.status === 'progress' && p.file && p.file.endsWith('.onnx') && typeof p.progress === 'number') {
+            onProgress(Math.round(p.progress));
+          }
+        }
+      });
+      // Precompute semantic anchor embeddings for single-message, email, and summary detection
+      scamProtoEmbs = await embedTexts(SCAM_PROTOTYPES);
+      safeProtoEmbs = await embedTexts(SAFE_PROTOTYPES);
+    }
+
+    async function initModels() {
+      errorBanner.classList.remove('visible');
+      statusDot.classList.remove('ready', 'error');
+      loadBarFill.classList.remove('done');
+      loadBarFill.style.opacity = '1';
+      loadBarFill.style.width = '12%';
+      modelsReady = false;
+
+      const start = performance.now();
+      let currentLabel = 'Loading ONNX';
+      const timer = setInterval(function() {
+        const secs = Math.floor((performance.now() - start) / 1000);
+        statusText.textContent = currentLabel + ' (' + secs + 's)';
+      }, 500);
+
+      try {
+        await loadDriftGuard();
+        currentLabel = 'Loading SingleTurn';
+        loadBarFill.style.width = '22%';
+
+        await loadSingleTurn();
+        currentLabel = 'Loading VoicePrint';
+        loadBarFill.style.width = '28%';
+
+        await loadVoicePrint();
+        currentLabel = 'Loading Encoder';
+        loadBarFill.style.width = '36%';
+
+        await loadEncoder(function(pct) {
+          currentLabel = 'Encoder ' + pct + '%';
+          loadBarFill.style.width = Math.max(36, pct) + '%';
+        });
+
+        clearInterval(timer);
+        modelsReady = true;
+        const totalSecs = ((performance.now() - start) / 1000).toFixed(1);
+        loadBarFill.classList.add('done');
+        statusDot.classList.add('ready');
+        const loadedCount = 1 + (singleTurnSession ? 1 : 0) + (voicePrintSession ? 1 : 0);
+        const readyPrefix = loadedCount === 3 ? '3 ONNX Models Ready (' : loadedCount === 2 ? 'Dual ONNX Ready (' : 'ONNX Ready (';
+        statusText.textContent = readyPrefix + totalSecs + 's)';
+        if (chatInput.value.trim()) {
+          await runAnalysis();
+        } else {
+          resetToEmptyState('Ready to analyze', 'Paste a chat, email, text, or summary on the left and click Analyze Risk, or pick a sample above.');
+        }
+      } catch (err) {
+        clearInterval(timer);
+        console.error('Model init failed:', err);
+        modelsReady = false;
+        loadBarFill.style.width = '0%';
+        statusDot.classList.add('error');
+        statusText.textContent = 'Fallback Mode';
+        const msg = (err && err.message) ? err.message : String(err);
+        errorMessage.textContent = 'AI model load error: ' + msg + ' - local fallback scoring is active.';
+        errorBanner.classList.add('visible');
+        if (chatInput.value.trim()) {
+          await runAnalysis();
+        } else {
+          resetToEmptyState('Ready (Fallback Mode)', 'Paste a chat, email, text, or summary on the left and click Analyze Risk.');
+        }
+      }
+    }
+
+    async function runAnalysis() {
+      const parsed = parseInputUnits(chatInput.value);
+      const units = parsed.units;
+      const mode = parsed.mode;
+
+      if (units.length === 0) {
+        resetToEmptyState('No text to analyze', 'Paste a chat, email, text, or summary and click Analyze Risk.');
+        modeBadge.textContent = 'Waiting';
+        return;
+      }
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = modelsReady ? 'Analyzing with AI...' : 'Scoring...';
+
+      try {
+        if (modelsReady && extractor && driftSession && window.ort) {
+          const embs = await embedTexts(units);
+          const L = units.length;
+          const feats = new Float32Array(L * (EMB_DIM + 2));
+          const stepDrifts = [];
+          const cumDrifts = [];
+
+          for (let t = 0; t < L; t++) {
+            const stepD = t === 0 ? 0.0 : Math.min(2.0, Math.max(0.0, 1.0 - dot(embs[t], embs[t - 1])));
+            const cumD = Math.min(2.0, Math.max(0.0, 1.0 - dot(embs[t], embs[0])));
+            stepDrifts.push(stepD);
+            cumDrifts.push(cumD);
+            const offset = t * (EMB_DIM + 2);
+            feats.set(embs[t], offset);
+            feats[offset + EMB_DIM] = stepD;
+            feats[offset + EMB_DIM + 1] = cumD;
+          }
+
+          // 1. Run PyTorch-trained MsgSense v3 ONNX GRU
+          const inputName = driftSession.inputNames[0] || 'features';
+          const outputName = driftSession.outputNames[0] || 'logits';
+          const inputTensor = new window.ort.Tensor('float32', feats, [1, L, EMB_DIM + 2]);
+          const feeds = {};
+          feeds[inputName] = inputTensor;
+          const results = await driftSession.run(feeds);
+          const logits = Array.from(results[outputName].data);
+          const rawGruProbs = logits.map(function(x) { return sigmoid(x) * 100; });
+          const gruProbs = rawGruProbs.length >= L
+            ? rawGruProbs.slice(0, L)
+            : Array.from({ length: L }, function(_, i) {
+                return rawGruProbs[Math.min(i, rawGruProbs.length - 1)];
+              });
+
+          // 2. Collect explainable red-flag tags, per-unit guardrails & whole-text embedding
+          const allHits = [];
+          const unitSigs = [];
+          for (let t = 0; t < L; t++) {
+            const sig = detectSignals(units[t]);
+            unitSigs.push(sig);
+            for (let h = 0; h < sig.hits.length; h++) {
+              if (allHits.indexOf(sig.hits[h]) === -1) allHits.push(sig.hits[h]);
+            }
+          }
+          const wholeText = units.join(' ');
+          const wholeSig = detectSignals(wholeText);
+          for (let h = 0; h < wholeSig.hits.length; h++) {
+            if (allHits.indexOf(wholeSig.hits[h]) === -1) allHits.push(wholeSig.hits[h]);
+          }
+          const wholeEmb = L === 1 ? embs[0] : (await embedTexts([wholeText]))[0];
+
+          // High-precision security guardrail: only activates when >=2 critical signals combine (score >= 70)
+          // and text is not a security training / reporting question.
+          function applyGuardrail(neuralProb, sigObj) {
+            if (wholeSig.isTrainingQ || sigObj.isTrainingQ) return neuralProb;
+            if (sigObj.hits.length >= 2 && sigObj.ruleScore >= 70) {
+              return Math.max(neuralProb, sigObj.ruleScore);
+            }
+            return neuralProb;
+          }
+
+          let finalProbs = [];
+          let modeLabel = '';
+
+          if (singleTurnSession) {
+            // Native PyTorch SingleTurnGuard v1 ONNX inference + high-precision guardrail
+            const stUnitProbs = await runSingleTurn(embs);
+            const stWholeProb = L === 1 ? stUnitProbs[0] : (await runSingleTurn([wholeEmb]))[0];
+            const guardedWhole = applyGuardrail(stWholeProb, wholeSig);
+
+            if (mode === 'single-message') {
+              modeLabel = 'Single Message (SingleTurn v1 ONNX)';
+              finalProbs = [guardedWhole];
+            } else if (mode === 'email-block') {
+              modeLabel = 'Email / Block (SingleTurn v1 ONNX)';
+              for (let t = 0; t < L; t++) {
+                finalProbs.push(applyGuardrail(stUnitProbs[t], unitSigs[t]));
+              }
+              const lastIdx = finalProbs.length - 1;
+              finalProbs[lastIdx] = Math.max(finalProbs[lastIdx], guardedWhole);
+            } else {
+              modeLabel = 'Multi-Turn Chat (Dual ONNX)';
+              for (let t = 0; t < L; t++) {
+                const neural = Math.max(gruProbs[t], stUnitProbs[t]);
+                finalProbs.push(applyGuardrail(neural, unitSigs[t]));
+              }
+            }
+          } else {
+            // Graceful MiniLM prototype fallback if singleturn_v1.onnx is not uploaded yet
+            const unitSemProbs = [];
+            for (let t = 0; t < L; t++) {
+              unitSemProbs.push(scoreEmbeddingSemantics(embs[t], units[t]).score);
+            }
+            const wholeSem = scoreEmbeddingSemantics(wholeEmb, wholeText);
+
+            if (mode === 'single-message') {
+              modeLabel = 'Single Message (MiniLM Semantic)';
+              finalProbs = [wholeSem.score];
+            } else if (mode === 'email-block') {
+              modeLabel = 'Email / Block (MiniLM + GRU)';
+              for (let t = 0; t < L; t++) {
+                finalProbs.push(Math.max(gruProbs[t], unitSemProbs[t]));
+              }
+              const lastIdx = finalProbs.length - 1;
+              finalProbs[lastIdx] = Math.max(finalProbs[lastIdx], wholeSem.score);
+            } else {
+              modeLabel = 'Multi-Turn Chat (MsgSense GRU + MiniLM)';
+              for (let t = 0; t < L; t++) {
+                if (wholeSig.isTrainingQ) {
+                  finalProbs.push(Math.min(gruProbs[t], 22));
+                } else {
+                  finalProbs.push(Math.max(gruProbs[t], unitSemProbs[t]));
+                }
+              }
+            }
+          }
+
+          renderResults(units, finalProbs, stepDrifts, cumDrifts, allHits, modeLabel);
+        } else {
+          const fallback = fallbackScoreUnits(units);
+          const modeLabel = mode === 'multi-turn' ? 'Fallback Multi-Turn' : 'Fallback Single / Email';
+          renderResults(units, fallback.probs, fallback.stepDrifts, fallback.cumDrifts, fallback.hits, modeLabel);
+        }
+      } catch (err) {
+        console.error('Inference error:', err);
+        const msg = (err && err.message) ? err.message : String(err);
+        errorMessage.textContent = 'ONNX inference error: ' + msg + ' - switched to fallback scoring.';
+        errorBanner.classList.add('visible');
+        const fallback = fallbackScoreUnits(units);
+        renderResults(units, fallback.probs, fallback.stepDrifts, fallback.cumDrifts, fallback.hits, 'Fallback Mode');
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = 'Analyze Risk';
+      }
+    }
+
+    function renderResults(units, probs, stepDrifts, cumDrifts, hits, modeLabel) {
+      const finalProb = probs[probs.length - 1];
+      const peakProb = Math.max.apply(null, probs);
+      const displayProb = Math.max(finalProb, peakProb);
+      const maxStep = Math.max.apply(null, stepDrifts);
+      const finalCum = cumDrifts[cumDrifts.length - 1];
+
+      modeBadge.textContent = modeLabel || 'Hybrid AI';
+
+      verdictBox.classList.remove('safe', 'caution', 'danger');
+      if (displayProb >= 70) {
+        verdictBox.classList.add('danger');
+        verdictTitle.textContent = 'High-Risk Scam Detected';
+        verdictDesc.textContent = 'Strong credential-theft, identity-theft, or social-engineering threat detected. Do not reply, click links, or share personal info.';
+        verdictScore.style.color = '#f87171';
+      } else if (displayProb >= 40) {
+        verdictBox.classList.add('caution');
+        verdictTitle.textContent = 'Caution - Verify Independently';
+        verdictDesc.textContent = 'Suspicious or urgent request detected. Verify the sender through an official website or phone number before taking action.';
+        verdictScore.style.color = '#f59e0b';
+      } else {
+        verdictBox.classList.add('safe');
+        verdictTitle.textContent = 'Low Risk / Safe';
+        verdictDesc.textContent = 'No sustained manipulation trajectory or direct scam threat detected.';
+        verdictScore.style.color = '#10b981';
+      }
+
+      if (displayProb >= 40 && hits && hits.length > 0) {
+        signalsRow.innerHTML = hits.map(function(h) {
+          const cls = displayProb >= 70 ? '' : ' caution';
+          return '<span class="signal-chip' + cls + '">Flag: ' + escapeHtml(h) + '</span>';
+        }).join('');
+      } else if (displayProb >= 70) {
+        signalsRow.innerHTML = '<span class="signal-chip">Flag: Neural Scam Detection</span>';
+      } else if (displayProb >= 40) {
+        signalsRow.innerHTML = '<span class="signal-chip caution">Flag: Elevated Neural Risk</span>';
+      } else {
+        signalsRow.innerHTML = '<span class="signal-chip safe">No Critical Red Flags</span>';
+      }
+
+      verdictScore.textContent = displayProb.toFixed(1) + '%';
+      kpiPeak.textContent = peakProb.toFixed(1) + '%';
+      kpiStep.textContent = maxStep.toFixed(2);
+      kpiCum.textContent = finalCum.toFixed(2);
+
+      if (typeof Chart !== 'undefined') {
+        const prefix = units.length === 1 ? 'Msg ' : 'T';
+        const labels = units.map(function(_, i) { return prefix + (i + 1); });
+        if (riskChart) riskChart.destroy();
+        const ctx = document.getElementById('riskChart').getContext('2d');
+        const lineColor = displayProb >= 70 ? '#ef4444' : displayProb >= 40 ? '#f59e0b' : '#10b981';
+        const fillColor = displayProb >= 70
+          ? 'rgba(239, 68, 68, 0.18)'
+          : displayProb >= 40
+          ? 'rgba(245, 158, 11, 0.16)'
+          : 'rgba(16, 185, 129, 0.16)';
+
+        const isSingle = units.length === 1;
+        riskChart = new Chart(ctx, {
+          type: isSingle ? 'bar' : 'line',
+          data: {
+            labels: labels,
+            datasets: isSingle
+              ? [
+                  {
+                    label: 'Scam Risk (%)',
+                    data: [Number(probs[0].toFixed(1))],
+                    backgroundColor: fillColor,
+                    borderColor: lineColor,
+                    borderWidth: 2,
+                    borderRadius: 6,
+                    barThickness: 54
+                  }
+                ]
+              : [
+                  {
+                    label: 'Scam Risk (%)',
+                    data: probs.map(function(p) { return Number(p.toFixed(1)); }),
+                    borderColor: lineColor,
+                    backgroundColor: fillColor,
+                    borderWidth: 2.5,
+                    pointRadius: 4,
+                    pointHoverRadius: 6,
+                    pointBackgroundColor: lineColor,
+                    tension: 0.25,
+                    fill: true
+                  },
+                  {
+                    label: 'High-Risk (70%)',
+                    data: labels.map(function() { return 70; }),
+                    borderColor: 'rgba(239, 68, 68, 0.45)',
+                    borderDash: [5, 5],
+                    borderWidth: 1.25,
+                    pointRadius: 0
+                  },
+                  {
+                    label: 'Caution (40%)',
+                    data: labels.map(function() { return 40; }),
+                    borderColor: 'rgba(245, 158, 11, 0.4)',
+                    borderDash: [3, 4],
+                    borderWidth: 1.25,
+                    pointRadius: 0
+                  }
+                ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: {
+                min: 0,
+                max: 100,
+                grid: { color: 'rgba(148, 179, 224, 0.1)' },
+                ticks: {
+                  color: '#788ead',
+                  font: { family: 'JetBrains Mono', size: 11 },
+                  callback: function(v) { return v + '%'; }
+                }
+              },
+              x: {
+                grid: { display: false },
+                ticks: {
+                  color: '#788ead',
+                  font: { family: 'JetBrains Mono', size: 11 }
+                }
+              }
+            },
+            plugins: {
+              legend: {
+                labels: {
+                  color: '#b9c7dd',
+                  boxWidth: 10,
+                  usePointStyle: true,
+                  font: { family: 'Plus Jakarta Sans', size: 11 }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      const rows = units.map(function(text, i) {
+        const p = probs[i];
+        const cls = p >= 70 ? 'risk-danger' : p >= 40 ? 'risk-caution' : 'risk-safe';
+        const barColor = p >= 70 ? '#ef4444' : p >= 40 ? '#f59e0b' : '#10b981';
+        const widthPct = Math.max(4, Math.min(100, p));
+        return (
+          '<tr>' +
+            '<td class="mono" style="color: var(--muted);">' + (units.length === 1 ? 'M1' : 'T' + (i + 1)) + '</td>' +
+            '<td>' + escapeHtml(text) + '</td>' +
+            '<td class="mono" style="color: var(--text-secondary);">' + stepDrifts[i].toFixed(2) + '</td>' +
+            '<td class="mono" style="color: var(--text-secondary);">' + cumDrifts[i].toFixed(2) + '</td>' +
+            '<td>' +
+              '<div class="risk-cell">' +
+                '<div class="risk-bar-track">' +
+                  '<div class="risk-bar-fill" style="width: ' + widthPct + '%; background: ' + barColor + ';"></div>' +
+                '</div>' +
+                '<span class="risk-tag ' + cls + '">' + p.toFixed(1) + '%</span>' +
+              '</div>' +
+            '</td>' +
+          '</tr>'
+        );
+      });
+      turnList.innerHTML = rows.join('');
+    }
+
+    analyzeBtn.addEventListener('click', runAnalysis);
+    retryBtn.addEventListener('click', initModels);
+
+
+    // =========================================================
+    // STAGE 2: VOICEPRINT RADAR (16kHz Log-Mel + 2D CNN + Grad-CAM)
+    // =========================================================
+    const VP_SR = 16000;
+    const VP_N_FFT = 512;
+    const VP_HOP = 256;
+    const VP_N_MELS = 64;
+    const VP_N_FRAMES = 256;
+    const VP_N_SAMPLES = (VP_N_FRAMES - 1) * VP_HOP + VP_N_FFT; // 65,792 (~4.112s)
+
+    const vpFileInput = document.getElementById('vpFileInput');
+    const vpDropzone = document.getElementById('vpDropzone');
+    const vpFileMeta = document.getElementById('vpFileMeta');
+    const vpFileName = document.getElementById('vpFileName');
+    const vpFileDur = document.getElementById('vpFileDur');
+    const vpAudioPlayer = document.getElementById('vpAudioPlayer');
+    const vpRecordBtn = document.getElementById('vpRecordBtn');
+    const vpRecordLabel = document.getElementById('vpRecordLabel');
+    const vpAnalyzeBtn = document.getElementById('vpAnalyzeBtn');
+    const vpClearBtn = document.getElementById('vpClearBtn');
+    const vpVerdictBox = document.getElementById('vpVerdictBox');
+    const vpVerdictTitle = document.getElementById('vpVerdictTitle');
+    const vpVerdictDesc = document.getElementById('vpVerdictDesc');
+    const vpVerdictScore = document.getElementById('vpVerdictScore');
+    const vpKpiProb = document.getElementById('vpKpiProb');
+    const vpKpiBand = document.getElementById('vpKpiBand');
+    const vpKpiDur = document.getElementById('vpKpiDur');
+    const vpCanvas = document.getElementById('vpCanvas');
+    const vpCanvasPlaceholder = document.getElementById('vpCanvasPlaceholder');
+    const vpCamOpacity = document.getElementById('vpCamOpacity');
+    const vpCamOpacityVal = document.getElementById('vpCamOpacityVal');
+    const vpBandTable = document.getElementById('vpBandTable');
+
+    let vpCurrentSamples = null;
+    let vpCurrentDuration = 0;
+    let vpCurrentObjectUrl = null;
+    let vpLastLogMel = null;
+    let vpLastCamUp = null;
+    let vpIsRecording = false;
+    let vpRecordStream = null;
+    let vpRecordCtx = null;
+    let vpRecordNode = null;
+    let vpRecordTimer = null;
+    let vpPcmChunks = [];
+    let vpRecordSr = 48000;
+
+    function vpHzToMel(hz) {
+      return 2595.0 * Math.log10(1.0 + hz / 700.0);
+    }
+
+    function vpMelToHz(mel) {
+      return 700.0 * (Math.pow(10.0, mel / 2595.0) - 1.0);
+    }
+
+    const VP_HANN = (function() {
+      const w = new Float32Array(VP_N_FFT);
+      for (let n = 0; n < VP_N_FFT; n++) {
+        w[n] = 0.5 * (1.0 - Math.cos((2.0 * Math.PI * n) / VP_N_FFT));
+      }
+      return w;
+    })();
+
+    const VP_MEL_FB = (function() {
+      const nBins = (VP_N_FFT >> 1) + 1; // 257
+      const fftFreqs = new Float32Array(nBins);
+      for (let k = 0; k < nBins; k++) {
+        fftFreqs[k] = (k * (VP_SR / 2.0)) / (nBins - 1);
+      }
+      const melMin = vpHzToMel(0.0);
+      const melMax = vpHzToMel(VP_SR / 2.0);
+      const hzPts = new Float32Array(VP_N_MELS + 2);
+      for (let i = 0; i < VP_N_MELS + 2; i++) {
+        const mVal = melMin + ((melMax - melMin) * i) / (VP_N_MELS + 1);
+        hzPts[i] = vpMelToHz(mVal);
+      }
+      const fb = [];
+      for (let m = 0; m < VP_N_MELS; m++) {
+        const row = new Float32Array(nBins);
+        const left = hzPts[m];
+        const center = hzPts[m + 1];
+        const right = hzPts[m + 2];
+        const denomL = Math.max(center - left, 1e-8);
+        const denomR = Math.max(right - center, 1e-8);
+        for (let k = 0; k < nBins; k++) {
+          const up = (fftFreqs[k] - left) / denomL;
+          const down = (right - fftFreqs[k]) / denomR;
+          row[k] = Math.max(0.0, Math.min(up, down));
+        }
+        fb.push(row);
+      }
+      return fb;
+    })();
+
+    function vpFftPower512(frame) {
+      const n = VP_N_FFT;
+      const re = new Float32Array(n);
+      const im = new Float32Array(n);
+      for (let i = 0; i < n; i++) re[i] = frame[i];
+
+      let j = 0;
+      for (let i = 1; i < n; i++) {
+        let bit = n >> 1;
+        while (j & bit) {
+          j ^= bit;
+          bit >>= 1;
+        }
+        j ^= bit;
+        if (i < j) {
+          const tr = re[i]; re[i] = re[j]; re[j] = tr;
+          const ti = im[i]; im[i] = im[j]; im[j] = ti;
+        }
+      }
+
+      for (let len = 2; len <= n; len <<= 1) {
+        const half = len >> 1;
+        const ang = (-2.0 * Math.PI) / len;
+        const wReStep = Math.cos(ang);
+        const wImStep = Math.sin(ang);
+        for (let i = 0; i < n; i += len) {
+          let wRe = 1.0;
+          let wIm = 0.0;
+          for (let k = 0; k < half; k++) {
+            const idx1 = i + k;
+            const idx2 = idx1 + half;
+            const uRe = re[idx1];
+            const uIm = im[idx1];
+            const vRe = re[idx2] * wRe - im[idx2] * wIm;
+            const vIm = re[idx2] * wIm + im[idx2] * wRe;
+            re[idx1] = uRe + vRe;
+            im[idx1] = uIm + vIm;
+            re[idx2] = uRe - vRe;
+            im[idx2] = uIm - vIm;
+            const nextWRe = wRe * wReStep - wIm * wImStep;
+            wIm = wRe * wImStep + wIm * wReStep;
+            wRe = nextWRe;
+          }
+        }
+      }
+
+      const nBins = (n >> 1) + 1;
+      const power = new Float32Array(nBins);
+      for (let k = 0; k < nBins; k++) {
+        power[k] = re[k] * re[k] + im[k] * im[k];
+      }
+      return power;
+    }
+
+    function vpTrimSilence(wav16k) {
+      const frameLen = 320;
+      const padSamples = 1600;
+      let peak = 0.0;
+      for (let i = 0; i < wav16k.length; i++) {
+        const a = Math.abs(wav16k[i]);
+        if (a > peak) peak = a;
+      }
+      if (peak < 1e-5 || wav16k.length <= frameLen) return wav16k;
+
+      const thresh = peak * 0.05;
+      const nFrames = Math.floor(wav16k.length / frameLen);
+      let firstActive = -1;
+      let lastActive = -1;
+      for (let f = 0; f < nFrames; f++) {
+        let fMax = 0.0;
+        const base = f * frameLen;
+        for (let k = 0; k < frameLen; k++) {
+          const a = Math.abs(wav16k[base + k]);
+          if (a > fMax) fMax = a;
+        }
+        if (fMax >= thresh) {
+          if (firstActive === -1) firstActive = f;
+          lastActive = f;
+        }
+      }
+      if (firstActive === -1) return wav16k;
+      const start = Math.max(0, firstActive * frameLen - padSamples);
+      const end = Math.min(wav16k.length, (lastActive + 1) * frameLen + padSamples);
+      if (end - start < VP_SR / 2) return wav16k;
+      return wav16k.subarray(start, end);
+    }
+
+    function vpComputeLogMel(wav16k) {
+      const activeWav = vpTrimSilence(wav16k);
+      let peak = 0.0;
+      for (let i = 0; i < activeWav.length; i++) {
+        const a = Math.abs(activeWav[i]);
+        if (a > peak) peak = a;
+      }
+
+      const padded = new Float32Array(VP_N_SAMPLES);
+      if (activeWav.length <= VP_N_SAMPLES) {
+        const scale = peak > 1e-6 ? 1.0 / peak : 1.0;
+        for (let i = 0; i < activeWav.length; i++) {
+          padded[i] = activeWav[i] * scale;
+        }
+      } else {
+        const start = Math.floor((activeWav.length - VP_N_SAMPLES) / 2);
+        const scale = peak > 1e-6 ? 1.0 / peak : 1.0;
+        for (let i = 0; i < VP_N_SAMPLES; i++) {
+          padded[i] = activeWav[start + i] * scale;
+        }
+      }
+
+      const nBins = (VP_N_FFT >> 1) + 1;
+      const logMel = new Float32Array(VP_N_MELS * VP_N_FRAMES);
+      const frame = new Float32Array(VP_N_FFT);
+
+      for (let t = 0; t < VP_N_FRAMES; t++) {
+        const offset = t * VP_HOP;
+        for (let i = 0; i < VP_N_FFT; i++) {
+          frame[i] = padded[offset + i] * VP_HANN[i];
+        }
+        const power = vpFftPower512(frame);
+        for (let m = 0; m < VP_N_MELS; m++) {
+          const filt = VP_MEL_FB[m];
+          let energy = 0.0;
+          for (let k = 0; k < nBins; k++) {
+            energy += power[k] * filt[k];
+          }
+          logMel[m * VP_N_FRAMES + t] = Math.log(energy + 1e-6);
+        }
+      }
+
+      let sum = 0.0;
+      for (let i = 0; i < logMel.length; i++) sum += logMel[i];
+      const mean = sum / logMel.length;
+      let varSum = 0.0;
+      for (let i = 0; i < logMel.length; i++) {
+        const d = logMel[i] - mean;
+        varSum += d * d;
+      }
+      const std = Math.sqrt(varSum / logMel.length);
+      const invStd = 1.0 / (std + 1e-6);
+      for (let i = 0; i < logMel.length; i++) {
+        logMel[i] = (logMel[i] - mean) * invStd;
+      }
+      return { logMel: logMel, peak: peak };
+    }
+
+    function vpUpsampleCam(cam8x32) {
+      const srcH = 8;
+      const srcW = 32;
+      const dstH = VP_N_MELS;
+      const dstW = VP_N_FRAMES;
+      const out = new Float32Array(dstH * dstW);
+      let maxVal = 0.0;
+
+      for (let y = 0; y < dstH; y++) {
+        const sy = ((y + 0.5) * srcH) / dstH - 0.5;
+        const y0 = Math.max(0, Math.min(srcH - 1, Math.floor(sy)));
+        const y1 = Math.max(0, Math.min(srcH - 1, y0 + 1));
+        const wy = Math.max(0, Math.min(1, sy - y0));
+
+        for (let x = 0; x < dstW; x++) {
+          const sx = ((x + 0.5) * srcW) / dstW - 0.5;
+          const x0 = Math.max(0, Math.min(srcW - 1, Math.floor(sx)));
+          const x1 = Math.max(0, Math.min(srcW - 1, x0 + 1));
+          const wx = Math.max(0, Math.min(1, sx - x0));
+
+          const v00 = cam8x32[y0 * srcW + x0];
+          const v01 = cam8x32[y0 * srcW + x1];
+          const v10 = cam8x32[y1 * srcW + x0];
+          const v11 = cam8x32[y1 * srcW + x1];
+
+          const top = v00 * (1 - wx) + v01 * wx;
+          const bot = v10 * (1 - wx) + v11 * wx;
+          const val = top * (1 - wy) + bot * wy;
+          out[y * dstW + x] = val;
+          if (val > maxVal) maxVal = val;
+        }
+      }
+
+      if (maxVal > 1e-6) {
+        for (let i = 0; i < out.length; i++) out[i] /= maxVal;
+      }
+      return out;
+    }
+
+    function vpMagmaColor(t) {
+      const stops = [
+        [0.00, 0, 0, 4],
+        [0.25, 81, 18, 124],
+        [0.50, 183, 55, 121],
+        [0.75, 251, 136, 97],
+        [1.00, 252, 253, 191]
+      ];
+      const v = Math.max(0, Math.min(1, t));
+      for (let i = 0; i < stops.length - 1; i++) {
+        if (v >= stops[i][0] && v <= stops[i + 1][0]) {
+          const f = (v - stops[i][0]) / (stops[i + 1][0] - stops[i][0]);
+          return [
+            stops[i][1] + f * (stops[i + 1][1] - stops[i][1]),
+            stops[i][2] + f * (stops[i + 1][2] - stops[i][2]),
+            stops[i][3] + f * (stops[i + 1][3] - stops[i][3])
+          ];
+        }
+      }
+      return [252, 253, 191];
+    }
+
+    function vpJetColor(t) {
+      const v = Math.max(0, Math.min(1, t));
+      const r = Math.max(0, Math.min(1, 1.5 - Math.abs(4 * v - 3))) * 255;
+      const g = Math.max(0, Math.min(1, 1.5 - Math.abs(4 * v - 2))) * 255;
+      const b = Math.max(0, Math.min(1, 1.5 - Math.abs(4 * v - 1))) * 255;
+      return [r, g, b];
+    }
+
+    function vpRenderSpectrogram() {
+      if (!vpLastLogMel || !vpLastCamUp) return;
+      vpCanvasPlaceholder.style.display = 'none';
+
+      const ctx = vpCanvas.getContext('2d');
+      const W = vpCanvas.width;
+      const H = vpCanvas.height;
+      const alpha = Number(vpCamOpacity.value) / 100.0;
+
+      // Render 256x64 spectrogram onto an offscreen canvas then scale crisply
+      const off = document.createElement('canvas');
+      off.width = VP_N_FRAMES;
+      off.height = VP_N_MELS;
+      const octx = off.getContext('2d');
+      const img = octx.createImageData(VP_N_FRAMES, VP_N_MELS);
+      const data = img.data;
+
+      for (let m = 0; m < VP_N_MELS; m++) {
+        const py = VP_N_MELS - 1 - m; // low freq at bottom (origin='lower')
+        for (let t = 0; t < VP_N_FRAMES; t++) {
+          const idx = m * VP_N_FRAMES + t;
+          const specNorm = Math.max(0, Math.min(1, (vpLastLogMel[idx] + 2.5) / 5.0));
+          const camVal = vpLastCamUp[idx];
+          const base = vpMagmaColor(specNorm);
+          const heat = vpJetColor(camVal);
+          const effAlpha = alpha * Math.pow(camVal, 0.7);
+
+          const pIdx = (py * VP_N_FRAMES + t) * 4;
+          data[pIdx] = Math.round(base[0] * (1 - effAlpha) + heat[0] * effAlpha);
+          data[pIdx + 1] = Math.round(base[1] * (1 - effAlpha) + heat[1] * effAlpha);
+          data[pIdx + 2] = Math.round(base[2] * (1 - effAlpha) + heat[2] * effAlpha);
+          data[pIdx + 3] = 255;
+        }
+      }
+      octx.putImageData(img, 0, 0);
+
+      ctx.clearRect(0, 0, W, H);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(off, 0, 0, W, H);
+
+      // Draw subtle axis guides
+      ctx.font = '11px "JetBrains Mono", monospace';
+      ctx.fillStyle = 'rgba(241, 245, 251, 0.85)';
+      ctx.strokeStyle = 'rgba(241, 245, 251, 0.16)';
+      ctx.lineWidth = 1;
+
+      const hzTicks = [
+        { label: '8 kHz', y: 14 },
+        { label: '4 kHz', y: Math.round(H * 0.25) },
+        { label: '1.5 kHz', y: Math.round(H * 0.52) },
+        { label: '0 kHz', y: H - 8 }
+      ];
+      for (let i = 0; i < hzTicks.length; i++) {
+        ctx.fillText(hzTicks[i].label, 8, hzTicks[i].y);
+      }
+      ctx.fillText('0.0s', 62, H - 8);
+      ctx.fillText('2.0s', Math.round(W * 0.5) - 14, H - 8);
+      ctx.fillText('4.1s', W - 36, H - 8);
+    }
+
+    async function vpDecodeAudioBlob(blob, labelName) {
+      const arrayBuf = await blob.arrayBuffer();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const tempCtx = new AudioCtx();
+      let decoded;
+      try {
+        decoded = await tempCtx.decodeAudioData(arrayBuf.slice(0));
+      } finally {
+        if (tempCtx.close) await tempCtx.close();
+      }
+
+      const fullDuration = decoded.duration;
+      const winSec = VP_N_SAMPLES / VP_SR;
+      const offsetSec = fullDuration > winSec ? (fullDuration - winSec) / 2.0 : 0.0;
+      const renderDur = Math.min(fullDuration, winSec);
+      const targetLen = Math.max(1, Math.min(VP_N_SAMPLES, Math.round(renderDur * VP_SR)));
+
+      const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const offline = new OfflineCtx(1, targetLen, VP_SR);
+      const src = offline.createBufferSource();
+      src.buffer = decoded;
+      src.connect(offline.destination);
+      src.start(0, offsetSec, renderDur);
+      const rendered = await offline.startRendering();
+
+      vpCurrentSamples = new Float32Array(rendered.getChannelData(0));
+      vpCurrentDuration = fullDuration;
+
+      if (vpCurrentObjectUrl) URL.revokeObjectURL(vpCurrentObjectUrl);
+      vpCurrentObjectUrl = URL.createObjectURL(blob);
+      vpAudioPlayer.src = vpCurrentObjectUrl;
+      vpAudioPlayer.classList.add('visible');
+
+      vpFileName.textContent = labelName;
+      vpFileDur.textContent = fullDuration.toFixed(2) + 's';
+      vpFileMeta.classList.add('visible');
+      vpAnalyzeBtn.disabled = false;
+
+      await runVoiceAnalysis();
+    }
+
+    async function runVoiceAnalysis() {
+      if (!vpCurrentSamples) return;
+      if (!voicePrintSession || !window.ort) {
+        vpVerdictBox.classList.remove('safe', 'caution', 'danger');
+        vpVerdictTitle.textContent = 'VoicePrint model not loaded';
+        vpVerdictDesc.textContent = 'Upload voiceprint_v1.onnx to your GitHub repo root and refresh the page to run live audio detection.';
+        vpVerdictScore.textContent = '--%';
+        return;
+      }
+
+      vpAnalyzeBtn.disabled = true;
+      vpAnalyzeBtn.textContent = 'Analyzing Audio...';
+
+      try {
+        const dsp = vpComputeLogMel(vpCurrentSamples);
+        if (dsp.peak < 1e-4) {
+          vpVerdictBox.classList.remove('safe', 'caution', 'danger');
+          vpVerdictTitle.textContent = 'Audio appears silent';
+          vpVerdictDesc.textContent = 'No vocal signal detected in this clip. Try a louder recording or check your microphone permission.';
+          vpVerdictScore.textContent = '--%';
+          return;
+        }
+
+        const inName = voicePrintSession.inputNames[0] || 'mel_spec';
+        const outLogitName = voicePrintSession.outputNames[0] || 'logits';
+        const outCamName = voicePrintSession.outputNames[1] || 'cam';
+
+        const inputTensor = new window.ort.Tensor('float32', dsp.logMel, [1, 1, VP_N_MELS, VP_N_FRAMES]);
+        const feeds = {};
+        feeds[inName] = inputTensor;
+        const results = await voicePrintSession.run(feeds);
+
+        const logit = results[outLogitName].data[0];
+        const aiProb = sigmoid(logit) * 100.0;
+        const cam8x32 = results[outCamName].data;
+        const camUp = vpUpsampleCam(cam8x32);
+
+        vpLastLogMel = dsp.logMel;
+        vpLastCamUp = camUp;
+        vpRenderSpectrogram();
+
+        // Compute frequency band attention breakdown from 64-bin upsampled CAM
+        const melMin = vpHzToMel(0.0);
+        const melMax = vpHzToMel(VP_SR / 2.0);
+        const binHz = [];
+        for (let m = 0; m < VP_N_MELS; m++) {
+          const melCenter = melMin + ((melMax - melMin) * (m + 1)) / (VP_N_MELS + 1);
+          binHz.push(vpMelToHz(melCenter));
+        }
+
+        const bands = [
+          { name: '0.0 - 1.0 kHz', role: 'Fundamental pitch & vowel body', minHz: 0, maxHz: 1000, sum: 0 },
+          { name: '1.0 - 2.5 kHz', role: 'Speech formants & consonant clarity', minHz: 1000, maxHz: 2500, sum: 0 },
+          { name: '2.5 - 5.0 kHz', role: 'Upper harmonics & fricative texture', minHz: 2500, maxHz: 5000, sum: 0 },
+          { name: '5.0 - 8.0 kHz', role: 'High-frequency air & neural vocoder artifacts', minHz: 5000, maxHz: 8001, sum: 0 }
+        ];
+
+        let totalCam = 0.0;
+        for (let m = 0; m < VP_N_MELS; m++) {
+          let rowSum = 0.0;
+          for (let t = 0; t < VP_N_FRAMES; t++) {
+            rowSum += camUp[m * VP_N_FRAMES + t];
+          }
+          totalCam += rowSum;
+          const hz = binHz[m];
+          for (let b = 0; b < bands.length; b++) {
+            if (hz >= bands[b].minHz && hz < bands[b].maxHz) {
+              bands[b].sum += rowSum;
+              break;
+            }
+          }
+        }
+
+        let topBand = bands[0];
+        for (let b = 1; b < bands.length; b++) {
+          if (bands[b].sum > topBand.sum) topBand = bands[b];
+        }
+
+        vpVerdictBox.classList.remove('safe', 'caution', 'danger');
+        if (aiProb >= 70) {
+          vpVerdictBox.classList.add('danger');
+          vpVerdictTitle.textContent = 'Likely AI / Synthetic Voice';
+          vpVerdictDesc.textContent = 'Strong neural-vocoder spectral patterns detected. Verify the caller through an independent phone number.';
+          vpVerdictScore.style.color = '#f87171';
+        } else if (aiProb >= 40) {
+          vpVerdictBox.classList.add('caution');
+          vpVerdictTitle.textContent = 'Caution - Ambiguous Audio';
+          vpVerdictDesc.textContent = 'Mixed acoustic markers detected (can occur with heavy compression or partial cloning). Confirm identity independently.';
+          vpVerdictScore.style.color = '#f59e0b';
+        } else {
+          vpVerdictBox.classList.add('safe');
+          vpVerdictTitle.textContent = 'Likely Real Human Speech';
+          vpVerdictDesc.textContent = 'Organic vocal harmonics detected with low synthetic vocoder risk.';
+          vpVerdictScore.style.color = '#10b981';
+        }
+
+        vpVerdictScore.textContent = aiProb.toFixed(1) + '%';
+        vpKpiProb.textContent = aiProb.toFixed(1) + '%';
+        vpKpiBand.textContent = topBand.name;
+        vpKpiDur.textContent = Math.min(vpCurrentDuration, 4.11).toFixed(2) + 's';
+
+        const denom = Math.max(totalCam, 1e-6);
+        vpBandTable.innerHTML = bands.map(function(b) {
+          const pct = (b.sum / denom) * 100.0;
+          const isTop = b.name === topBand.name;
+          const tagCls = isTop ? (aiProb >= 70 ? 'risk-danger' : aiProb >= 40 ? 'risk-caution' : 'risk-safe') : 'risk-safe';
+          const barCol = isTop ? (aiProb >= 70 ? '#ef4444' : aiProb >= 40 ? '#f59e0b' : '#10b981') : '#64748b';
+          return (
+            '<tr>' +
+              '<td class="mono" style="font-weight: 600;">' + b.name + '</td>' +
+              '<td style="color: var(--text-secondary);">' + b.role + '</td>' +
+              '<td>' +
+                '<div class="risk-cell">' +
+                  '<div class="risk-bar-track">' +
+                    '<div class="risk-bar-fill" style="width: ' + Math.max(4, Math.min(100, pct)) + '%; background: ' + barCol + ';"></div>' +
+                  '</div>' +
+                  '<span class="risk-tag ' + tagCls + '">' + pct.toFixed(1) + '%</span>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+      } catch (err) {
+        console.error('VoicePrint inference error:', err);
+        vpVerdictBox.classList.remove('safe', 'caution', 'danger');
+        vpVerdictBox.classList.add('danger');
+        vpVerdictTitle.textContent = 'Audio analysis failed';
+        vpVerdictDesc.textContent = (err && err.message) ? err.message : String(err);
+        vpVerdictScore.textContent = '--%';
+      } finally {
+        vpAnalyzeBtn.disabled = false;
+        vpAnalyzeBtn.textContent = 'Analyze Voice';
+      }
+    }
+
+    function vpResetUI() {
+      vpCurrentSamples = null;
+      vpCurrentDuration = 0;
+      vpLastLogMel = null;
+      vpLastCamUp = null;
+      if (vpCurrentObjectUrl) {
+        URL.revokeObjectURL(vpCurrentObjectUrl);
+        vpCurrentObjectUrl = null;
+      }
+      vpAudioPlayer.removeAttribute('src');
+      vpAudioPlayer.classList.remove('visible');
+      vpFileMeta.classList.remove('visible');
+      vpFileInput.value = '';
+      vpAnalyzeBtn.disabled = true;
+      vpVerdictBox.classList.remove('safe', 'caution', 'danger');
+      vpVerdictTitle.textContent = 'Waiting for audio clip';
+      vpVerdictDesc.textContent = 'Upload a WAV/MP3 clip or record your voice on the left to inspect its spectrogram and Grad-CAM attention.';
+      vpVerdictScore.textContent = '--%';
+      vpVerdictScore.style.color = '';
+      vpKpiProb.textContent = '--';
+      vpKpiBand.textContent = '--';
+      vpKpiDur.textContent = '--';
+      const ctx = vpCanvas.getContext('2d');
+      ctx.clearRect(0, 0, vpCanvas.width, vpCanvas.height);
+      vpCanvasPlaceholder.style.display = 'grid';
+      vpBandTable.innerHTML = '<tr><td colspan="3" style="color: var(--muted);">Upload or record an audio clip above to inspect band-by-band CNN attention.</td></tr>';
+    }
+
+    vpDropzone.addEventListener('click', function() { vpFileInput.click(); });
+    vpDropzone.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        vpFileInput.click();
+      }
+    });
+    vpDropzone.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      vpDropzone.classList.add('dragover');
+    });
+    vpDropzone.addEventListener('dragleave', function() {
+      vpDropzone.classList.remove('dragover');
+    });
+    vpDropzone.addEventListener('drop', function(e) {
+      e.preventDefault();
+      vpDropzone.classList.remove('dragover');
+      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file) vpDecodeAudioBlob(file, file.name);
+    });
+    vpFileInput.addEventListener('change', function() {
+      const file = vpFileInput.files && vpFileInput.files[0];
+      if (file) vpDecodeAudioBlob(file, file.name);
+    });
+
+    vpCamOpacity.addEventListener('input', function() {
+      vpCamOpacityVal.textContent = vpCamOpacity.value + '%';
+      vpRenderSpectrogram();
+    });
+
+    vpAnalyzeBtn.addEventListener('click', runVoiceAnalysis);
+    vpClearBtn.addEventListener('click', vpResetUI);
+
+    function vpEncodeWavBlob(chunks, sampleRate) {
+      let totalLen = 0;
+      for (let i = 0; i < chunks.length; i++) totalLen += chunks[i].length;
+      const samples = new Float32Array(totalLen);
+      let offset = 0;
+      for (let i = 0; i < chunks.length; i++) {
+        samples.set(chunks[i], offset);
+        offset += chunks[i].length;
+      }
+
+      const buf = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buf);
+      function writeStr(pos, s) {
+        for (let i = 0; i < s.length; i++) view.setUint8(pos + i, s.charCodeAt(i));
+      }
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true); // PCM
+      view.setUint16(22, 1, true); // Mono
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+
+      let bytePos = 44;
+      for (let i = 0; i < samples.length; i++) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(bytePos, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+        bytePos += 2;
+      }
+      return new Blob([buf], { type: 'audio/wav' });
+    }
+
+    function vpStopRawRecording() {
+      if (!vpIsRecording) return;
+      vpIsRecording = false;
+      clearInterval(vpRecordTimer);
+      vpRecordBtn.classList.remove('recording');
+      vpRecordLabel.textContent = 'Record Mic (4.5s)';
+
+      if (vpRecordNode) {
+        vpRecordNode.disconnect();
+        vpRecordNode.onaudioprocess = null;
+        vpRecordNode = null;
+      }
+      if (vpRecordStream) {
+        vpRecordStream.getTracks().forEach(function(tr) { tr.stop(); });
+        vpRecordStream = null;
+      }
+      if (vpRecordCtx) {
+        if (vpRecordCtx.close) vpRecordCtx.close();
+        vpRecordCtx = null;
+      }
+
+      if (vpPcmChunks.length > 0) {
+        const wavBlob = vpEncodeWavBlob(vpPcmChunks, vpRecordSr);
+        vpPcmChunks = [];
+        vpDecodeAudioBlob(wavBlob, 'mic_raw_pcm.wav');
+      }
+    }
+
+    vpRecordBtn.addEventListener('click', async function() {
+      if (vpIsRecording) {
+        vpStopRawRecording();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        vpVerdictTitle.textContent = 'Microphone unavailable';
+        vpVerdictDesc.textContent = 'Your browser does not allow microphone recording on this page. Upload an audio file instead.';
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: false,
+            noiseSuppression: false,
+            autoGainControl: false,
+            channelCount: 1
+          }
+        });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const source = ctx.createMediaStreamSource(stream);
+        const proc = ctx.createScriptProcessor(4096, 1, 1);
+        const zeroGain = ctx.createGain();
+        zeroGain.gain.value = 0.0;
+
+        vpPcmChunks = [];
+        vpRecordSr = ctx.sampleRate || 48000;
+        vpRecordStream = stream;
+        vpRecordCtx = ctx;
+        vpRecordNode = proc;
+        vpIsRecording = true;
+
+        proc.onaudioprocess = function(e) {
+          if (!vpIsRecording) return;
+          const input = e.inputBuffer.getChannelData(0);
+          vpPcmChunks.push(new Float32Array(input));
+        };
+
+        source.connect(proc);
+        proc.connect(zeroGain);
+        zeroGain.connect(ctx.destination);
+
+        vpRecordBtn.classList.add('recording');
+        let remaining = 4.5;
+        vpRecordLabel.textContent = 'Stop (' + remaining.toFixed(1) + 's)';
+        vpRecordTimer = setInterval(function() {
+          remaining -= 0.1;
+          if (remaining <= 0) {
+            vpStopRawRecording();
+          } else {
+            vpRecordLabel.textContent = 'Stop (' + remaining.toFixed(1) + 's)';
+          }
+        }, 100);
+      } catch (err) {
+        console.error('Mic capture error:', err);
+        vpIsRecording = false;
+        vpVerdictTitle.textContent = 'Microphone permission denied';
+        vpVerdictDesc.textContent = 'Allow microphone access or upload an audio file (WAV/MP3/M4A) instead.';
+      }
+    });
+
+    runAnalysis();
+    initModels();
+  </script>
+</body>
+</html>
